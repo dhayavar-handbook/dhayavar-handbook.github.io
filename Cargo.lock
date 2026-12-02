@@ -352,6 +352,7 @@ dependencies = [
 name = "dhayavar-data-build"
 version = "0.1.0"
 dependencies = [
+ "dhayavar-model",
  "flate2",
  "roxmltree",
  "serde",

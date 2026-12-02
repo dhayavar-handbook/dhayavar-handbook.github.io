@@ -40,7 +40,9 @@ impl Dataset {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::actors::{ActorKind, ShopEntry};
+    use crate::actors::{ActorEffects, ActorKind, ShopEntry};
+    use crate::conditions::*;
+    use crate::items::DropRef;
     use crate::ids::*;
     use crate::quests::{QuestGraph, StageNode};
 
@@ -63,7 +65,8 @@ mod tests {
             exp: 0,
             unique: false,
             faction: String::new(),
-            hit_effects: vec![],
+            monster_class: String::new(),
+            effects: ActorEffects::default(),
             droplist: None,
             shop: vec![ShopEntry { item: ItemIdx(0), price: 5, sell: 0 }],
             locations: vec![MapIdx(0)],
@@ -104,8 +107,80 @@ mod tests {
             },
             starts_with: Some(ActorIdx(0)),
         });
+        ds.items.push(populated_item());
+        ds.conditions.push(populated_condition());
         let back = Dataset::from_bytes(&ds.to_bytes()).unwrap();
         assert_eq!(back, ds);
+    }
+
+    fn populated_effect() -> Effect {
+        Effect {
+            stats: StatChanges {
+                max_hp: 5,
+                damage_min: 1,
+                damage_max: 6,
+                critical_multiplier: 1.5,
+                non_weapon_damage_modifier: 131,
+                ..Default::default()
+            },
+            hp_min: -3,
+            hp_max: 3,
+            ap_min: 1,
+            ap_max: 2,
+            attacker_hp_min: -2,
+            attacker_hp_max: -1,
+            conditions_source: vec![CondApply { condition: CondIdx(0), magnitude: MAGNITUDE_REMOVE_ALL, duration: 0, chance: 100.0 }],
+            conditions_target: vec![CondApply { condition: CondIdx(0), magnitude: 1, duration: 5, chance: 0.01 }],
+        }
+    }
+
+    fn populated_item() -> Item {
+        Item {
+            id: "rapier_lifesteal".into(),
+            name: "Rapier of lifesteal".into(),
+            icon: Some("items_weapons:71".into()),
+            description: "d".into(),
+            category: "rapier".into(),
+            base_price: 120,
+            display_type: "legendary".into(),
+            has_manual_price: true,
+            effects: EffectSet {
+                equip: Some(populated_effect()),
+                hit: Some(Effect::default()),
+                hit_received: None,
+                kill: Some(populated_effect()),
+                use_: None,
+            },
+            dropped_by: vec![DropRef { actor: ActorIdx(0), droplist: DroplistIdx(1), chance: 12.5, qty_min: 1, qty_max: 3 }],
+            sold_by: vec![ActorIdx(0)],
+            given_by_quests: vec![(QuestIdx(0), ActorIdx(0))],
+        }
+    }
+
+    fn populated_condition() -> Condition {
+        let applied = |by, trigger, aim, magnitude, duration| AppliedBy { by, trigger, aim, chance: 33.3, magnitude, duration };
+        Condition {
+            id: "bleeding_wound".into(),
+            name: "Bleeding wound".into(),
+            icon: Some("actorconditions_1:30".into()),
+            description: String::new(),
+            category: "blood".into(),
+            stackable: true,
+            positive: false,
+            effect: populated_effect(),
+            round_effect: Effect { hp_min: -1, hp_max: -1, ..Default::default() },
+            full_round_effect: Effect::default(),
+            applied_by: vec![
+                applied(Applier::Item(ItemIdx(0)), Trigger::Hit, Aim::Target, 1, 5),
+                applied(Applier::Actor(ActorIdx(0)), Trigger::HitReceived, Aim::Source, 2, 1),
+                applied(Applier::Actor(ActorIdx(0)), Trigger::Death, Aim::Source, 1, 1),
+                applied(Applier::Item(ItemIdx(0)), Trigger::Equip, Aim::Source, MAGNITUDE_REMOVE_ALL, 0),
+            ],
+            cured_by: vec![
+                applied(Applier::Item(ItemIdx(0)), Trigger::Use, Aim::Source, MAGNITUDE_REMOVE_ALL, 0),
+                applied(Applier::Item(ItemIdx(0)), Trigger::Kill, Aim::Source, 0, 0),
+            ],
+        }
     }
 
     #[test]

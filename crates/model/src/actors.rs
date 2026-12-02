@@ -1,6 +1,6 @@
 //! Monsters and NPCs share one record type.
 
-use crate::conditions::CondApply;
+use crate::conditions::Effect;
 use crate::ids::{ActorIdx, DroplistIdx, IconId, ItemIdx, MapIdx, QuestIdx};
 use serde::{Deserialize, Serialize};
 
@@ -24,6 +24,17 @@ pub struct DropEntry {
 pub struct Droplist {
     pub id: String,
     pub entries: Vec<DropEntry>,
+}
+
+/// Effects of a monster, by trigger.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct ActorEffects {
+    /// When it hits you.
+    pub hit: Option<Effect>,
+    /// When you hit it.
+    pub hit_received: Option<Effect>,
+    /// When it dies.
+    pub death: Option<Effect>,
 }
 
 /// An item sold by an NPC. `sell` is computed after loading.
@@ -53,7 +64,9 @@ pub struct Actor {
     pub exp: u32,
     pub unique: bool,
     pub faction: String,
-    pub hit_effects: Vec<CondApply>,
+    /// Game `monsterClass` (`humanoid`, `insect`, ...); empty if unset.
+    pub monster_class: String,
+    pub effects: ActorEffects,
     pub droplist: Option<DroplistIdx>,
     pub shop: Vec<ShopEntry>,
     pub locations: Vec<MapIdx>,
