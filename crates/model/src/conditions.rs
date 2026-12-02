@@ -84,6 +84,8 @@ pub enum Trigger {
     Kill,
     /// When a monster dies.
     Death,
+    /// When a conversation phrase (NPC dialogue or a map script) is shown.
+    Dialogue,
 }
 
 /// Which list of the effect the condition came from.
@@ -104,6 +106,14 @@ pub enum Aim {
 pub enum Applier {
     Item(ItemIdx),
     Actor(ActorIdx),
+    /// An `actorCondition` reward of a conversation phrase (trigger
+    /// [`Trigger::Dialogue`], aim [`Aim::Target`]: the player). `actor` is
+    /// an actor whose conversation reaches the phrase; `None` for phrases
+    /// only map scripts reach.
+    Dialogue {
+        actor: Option<ActorIdx>,
+        phrase: String,
+    },
 }
 
 /// One way a condition is applied (or cleared), seen from the condition.

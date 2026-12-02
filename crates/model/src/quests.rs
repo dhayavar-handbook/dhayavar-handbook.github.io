@@ -20,14 +20,22 @@ pub struct SetBy {
     pub phrase: String,
 }
 
-/// What is required to continue past a stage.
+/// Something the player must have (or have done) to reach a stage, besides
+/// its predecessor stages: requirements met on the way through the
+/// conversation that sets the stage.
+///
+/// Variants are only appended (postcard encodes the variant index).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum Need {
+    /// Have (`inventoryKeep`, `wear`) or hand over (`inventoryRemove`, `wearRemove`) an item.
     Item { item: ItemIdx, qty: u32 },
+    /// A stage of another quest.
     Quest { quest: QuestIdx, progress: u32 },
     Gold(u32),
     Skill { skill: String, level: u32 },
     Other(String),
+    /// Have killed `count` of a monster.
+    Kill { monster: ActorIdx, count: u32 },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -35,16 +43,28 @@ pub struct StageNode {
     pub progress: u32,
     pub text: String,
     pub xp: u32,
+    /// An END node: reaching this stage finishes the quest.
     pub finishes: bool,
     pub set_by: Vec<SetBy>,
     pub needs: Vec<Need>,
 }
 
 /// Stage graph; edges are `(from, to)` indices into `nodes`.
+///
+/// Nodes are the quest's stages in progress order; edges are sorted. A stage
+/// without a recovered prerequisite simply has no incoming edge.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct QuestGraph {
     pub nodes: Vec<StageNode>,
     pub edges: Vec<(u32, u32)>,
+}
+
+impl QuestGraph {
+    /// The END nodes (stages that finish the quest), in node order. A quest
+    /// can have several.
+    pub fn endings(&self) -> impl Iterator<Item = &StageNode> {
+        self.nodes.iter().filter(|n| n.finishes)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -54,5 +74,6 @@ pub struct Quest {
     pub show_in_log: bool,
     pub stages: Vec<QuestStage>,
     pub graph: QuestGraph,
+    /// The actor whose conversation sets the first stage.
     pub starts_with: Option<ActorIdx>,
 }

@@ -6,6 +6,7 @@
 //! containers, scripts and exits); links to other records (actors, droplists,
 //! target maps) are left empty for the maps stage to fill.
 
+use crate::raw::RawRequirement;
 use base64::Engine;
 use dhayavar_model::{Container, MapExit, MapRect, Script, Sign, SpawnZone};
 use flate2::read::ZlibDecoder;
@@ -102,6 +103,76 @@ pub fn parse(xml: &str) -> Result<TmxMap, TmxError> {
         }
     }
     Ok(map)
+}
+
+/// A map object that shows a conversation phrase: a script, a sign or a key area.
+#[derive(Debug, Clone)]
+pub struct PhraseTrigger {
+    pub phrase: String,
+    /// Object group of the object.
+    pub group: String,
+    /// The group's `active` property (default true). An inactive group is
+    /// switched on by an `activateMapObjectGroup` conversation reward.
+    pub group_active: bool,
+    /// For key areas: the requirement as written in the map (type defaults to
+    /// `questProgress`, negation to false). The game shows the phrase while
+    /// the requirement is *not* met.
+    pub key: Option<RawRequirement>,
+}
+
+/// What the conversation stage needs from a map, read without decoding tile layers.
+#[derive(Debug, Clone, Default)]
+pub struct ConversationObjects {
+    /// Scripts, signs and key areas, in file order.
+    pub triggers: Vec<PhraseTrigger>,
+    /// Whether each spawn zone is active in a new game (its own `active`
+    /// property and its group's), parallel to [`TmxMap::spawns`]. Inactive
+    /// zones only spawn through a `spawnAll` reward.
+    pub spawn_active: Vec<bool>,
+}
+
+/// Java's `Boolean.parseBoolean` on an optional `active` property: absent
+/// means active, otherwise only "true" (any case) is.
+fn active(node: Node) -> bool {
+    property(node, "active").is_none_or(|v| v.eq_ignore_ascii_case("true"))
+}
+
+/// Reads the [`ConversationObjects`] of a `.tmx` file.
+pub fn conversation_objects(xml: &str) -> Result<ConversationObjects, TmxError> {
+    let opts = roxmltree::ParsingOptions { allow_dtd: true, ..Default::default() };
+    let doc = roxmltree::Document::parse_with_options(xml, opts)?;
+    let root = doc.root_element();
+    if root.tag_name().name() != "map" {
+        return Err(TmxError::NotAMap(root.tag_name().name().to_string()));
+    }
+    let mut out = ConversationObjects::default();
+    for g in root.children().filter(|n| n.has_tag_name("objectgroup")) {
+        let group = g.attribute("name").unwrap_or_default().to_string();
+        let group_active = active(g);
+        for o in g.children().filter(|n| n.has_tag_name("object")) {
+            let name = o.attribute("name").unwrap_or_default();
+            let (phrase, key) = match o.attribute("type") {
+                // Same match as `parse`, so the list stays parallel to `TmxMap::spawns`.
+                Some("spawn") => {
+                    out.spawn_active.push(group_active && active(o));
+                    continue;
+                }
+                Some(t) if t.eq_ignore_ascii_case("script") || t.eq_ignore_ascii_case("sign") => (name, None),
+                Some(t) if t.eq_ignore_ascii_case("key") => {
+                    let requirement = RawRequirement {
+                        require_type: property(o, "requireType").unwrap_or("questProgress").to_string(),
+                        require_id: property(o, "requireId").map(str::to_string),
+                        value: property(o, "requireValue").and_then(|v| v.trim().parse().ok()),
+                        negate: Some(property(o, "requireNegation").is_some_and(|v| v.eq_ignore_ascii_case("true"))),
+                    };
+                    (property(o, "phrase").unwrap_or_default(), Some(requirement))
+                }
+                _ => continue,
+            };
+            out.triggers.push(PhraseTrigger { phrase: phrase.to_string(), group: group.clone(), group_active, key });
+        }
+    }
+    Ok(out)
 }
 
 fn tileset(e: Node) -> Result<Tileset, TmxError> {
@@ -261,6 +332,54 @@ mod tests {
         assert_eq!(map.exits[0].to_map, "laerothisland2");
         assert_eq!(map.spawns[0].spawn_group, "spider_massive");
         assert_eq!(map.spawns[0].quantity, 4);
+    }
+
+    #[test]
+    fn conversation_objects_carry_group_state_key_requirement_and_spawn_activity() {
+        let xml = r#"<map width="1" height="1" tilewidth="32" tileheight="32">
+          <layer name="L" width="1" height="1"><data encoding="csv">1</data></layer>
+          <objectgroup name="Mapevents">
+            <object name="scr" type="script" x="0" y="0" width="32" height="32"/>
+            <object name="sign_a" type="sign" x="0" y="0" width="32" height="32"/>
+            <object name="placed" type="spawn" x="0" y="0" width="32" height="32"/>
+            <object name="later" type="spawn" x="0" y="0" width="32" height="32"><properties>
+              <property name="active" value="false"/></properties></object>
+          </objectgroup>
+          <objectgroup name="Spawn2"><properties><property name="active" value="false"/></properties>
+            <object name="in_inactive_group" type="spawn" x="0" y="0" width="32" height="32"/>
+          </objectgroup>
+          <objectgroup name="Objects_0"><properties><property name="active" value="False"/></properties>
+            <object name="k1" type="key" x="0" y="0" width="32" height="32"><properties>
+              <property name="phrase" value="key_phrase"/><property name="requireId" value="nocmar"/>
+              <property name="requireNegation" value="true"/><property name="requireType" value="questProgress"/>
+              <property name="requireValue" value="30"/></properties></object>
+            <object name="k2" type="key" x="0" y="0" width="32" height="32"><properties>
+              <property name="phrase" value="other"/><property name="requireId" value="q"/></properties></object>
+          </objectgroup>
+        </map>"#;
+        // Layers are skipped (this one would not even decode).
+        let objects = conversation_objects(xml).unwrap();
+        assert_eq!(objects.spawn_active, [true, false, false]);
+        let t = &objects.triggers;
+        let summary: Vec<(&str, &str, bool, bool)> =
+            t.iter().map(|t| (t.phrase.as_str(), t.group.as_str(), t.group_active, t.key.is_some())).collect();
+        assert_eq!(
+            summary,
+            [
+                ("scr", "Mapevents", true, false),
+                ("sign_a", "Mapevents", true, false),
+                ("key_phrase", "Objects_0", false, true),
+                ("other", "Objects_0", false, true)
+            ]
+        );
+        let k = t[2].key.as_ref().unwrap();
+        assert_eq!(
+            (k.require_type.as_str(), k.require_id.as_deref(), k.value, k.negate),
+            ("questProgress", Some("nocmar"), Some(30), Some(true))
+        );
+        // The game's defaults: type questProgress, not negated.
+        let k = t[3].key.as_ref().unwrap();
+        assert_eq!((k.require_type.as_str(), k.value, k.negate), ("questProgress", None, Some(false)));
     }
 
     #[test]

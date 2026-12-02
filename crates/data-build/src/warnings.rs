@@ -46,4 +46,16 @@ pub enum Warning {
     /// A map is placed in more than one segment; the first placement is kept.
     #[error("map `{map}` is placed in segments `{first}` and `{second}` (first kept)")]
     MapInSeveralSegments { map: String, first: String, second: String },
+
+    /// A stage of a quest shown in the log has no recovered prerequisite: no
+    /// earlier stage of the quest leads to it and no stage of another quest is
+    /// required on the way. The quest's first stage is exempt. The stage is
+    /// still in the graph.
+    #[error("quest `{quest}` stage {progress} has no recovered prerequisite")]
+    StageWithoutPrerequisite { quest: String, progress: u32 },
+
+    /// A conversation reaches a fight (`F` reply) with `actor` speaking, but
+    /// that actor has no combat stats, so there is no monster entry to link.
+    #[error("actor `{actor}` fights at phrase `{phrase}` but has no combat stats")]
+    HostileWithoutStats { actor: String, phrase: String },
 }

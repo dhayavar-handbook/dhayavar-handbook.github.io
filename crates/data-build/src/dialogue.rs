@@ -1,0 +1,124 @@
+//! What conversations do to actors and the player: which monsters an actor's
+//! conversation can bring into a fight (`Actor::can_turn_hostile`) and the
+//! conditions phrases apply (`Condition::applied_by` / `cured_by`).
+//!
+//! # Hostility
+//!
+//! An actor's conversation links a monster entry when
+//!
+//! * it reaches a fight reply (`F`) with that monster speaking: the actor
+//!   itself, or another actor after a `switchToNPC` (Leta's conversation
+//!   hands over to the Dark spirit before the fight). A speaker without
+//!   combat stats has no monster entry: nothing is linked and a
+//!   [`Warning::HostileWithoutStats`] is reported;
+//! * it reaches a `spawnAll` reward whose spawn area brings in a monster with
+//!   combat stats that fights: one without a conversation, or whose own
+//!   conversation reaches a fight with itself speaking. Spawned actors without
+//!   stats (friendly guards, an NPC moving elsewhere) are not linked.
+
+use crate::conversation::Conversations;
+use crate::quests::index_by_id;
+use crate::warnings::Warning;
+use dhayavar_model::*;
+use std::collections::BTreeSet;
+
+/// The game's `ActorCondition.MAGNITUDE_REMOVE_ALL` as a reward value.
+const REMOVE_ALL: i64 = MAGNITUDE_REMOVE_ALL as i64;
+
+pub fn link(cx: &Conversations, ds: &mut Dataset, warnings: &mut Vec<Warning>) {
+    link_hostility(cx, ds, warnings);
+    link_conditions(cx, ds, warnings);
+}
+
+fn link_hostility(cx: &Conversations, ds: &mut Dataset, warnings: &mut Vec<Warning>) {
+    let is_monster = |a: ActorIdx| ds.actors[a.index()].kind() == ActorKind::Monster;
+    // A monster fights if it has no conversation or its own conversation fights with itself speaking.
+    let fights = |a: ActorIdx| {
+        is_monster(a) && (cx.roots[a.index()].is_none() || cx.fights[a.index()].iter().any(|&(_, s)| s == Some(a)))
+    };
+    let mut without_stats = BTreeSet::new();
+    let mut hostile: Vec<Vec<ActorIdx>> = Vec::with_capacity(ds.actors.len());
+    for a in 0..ds.actors.len() {
+        let mut links = BTreeSet::new();
+        for &(phrase, speaker) in &cx.fights[a] {
+            let Some(s) = speaker else { continue };
+            if is_monster(s) {
+                links.insert(s);
+            } else {
+                without_stats.insert((s, phrase));
+            }
+        }
+        for &p in &cx.reach[a] {
+            for r in cx.phrases[p].rewards.iter().filter(|r| r.reward_type == "spawnAll") {
+                let (Some(map), Some(area)) = (r.map_name.as_deref(), r.reward_id.as_deref()) else {
+                    continue;
+                };
+                links.extend(ds.spawn_area_monsters(map, area).into_iter().filter(|&s| fights(s)));
+            }
+        }
+        hostile.push(links.into_iter().collect());
+    }
+    for (actor, links) in ds.actors.iter_mut().zip(hostile) {
+        actor.can_turn_hostile = links;
+    }
+    for (s, phrase) in without_stats {
+        warnings.push(Warning::HostileWithoutStats {
+            actor: ds.actors[s.index()].id.clone(),
+            phrase: cx.phrases[phrase].id.clone(),
+        });
+    }
+}
+
+/// `actorCondition` rewards (magnitude 1, the value is the duration; -99
+/// removes the condition) and `actorConditionImmunity` rewards (removal for
+/// the given duration), as the game's `ConversationController` applies them.
+/// One entry per actor whose conversation reaches the phrase, or one without
+/// actor if none does (map scripts).
+fn link_conditions(cx: &Conversations, ds: &mut Dataset, warnings: &mut Vec<Warning>) {
+    let conditions = index_by_id(&ds.conditions, |c| &c.id, CondIdx);
+    let mut found: Vec<(CondIdx, AppliedBy)> = Vec::new();
+    for (p, phrase) in cx.phrases.iter().enumerate() {
+        for r in &phrase.rewards {
+            let value = r.value.unwrap_or(0);
+            let (magnitude, duration) = match r.reward_type.as_str() {
+                "actorCondition" if value == REMOVE_ALL => (MAGNITUDE_REMOVE_ALL, 0),
+                "actorCondition" => (1, value),
+                "actorConditionImmunity" => (MAGNITUDE_REMOVE_ALL, value),
+                _ => continue,
+            };
+            let id = r.reward_id.as_deref().unwrap_or_default();
+            let Some(&condition) = conditions.get(id) else {
+                warnings.push(Warning::UnresolvedRef {
+                    from_kind: "phrase",
+                    from_id: phrase.id.clone(),
+                    to_kind: "actor_condition",
+                    to_id: id.to_string(),
+                });
+                continue;
+            };
+            let actors: Vec<Option<ActorIdx>> = match cx.reached_by[p].as_slice() {
+                [] => vec![None],
+                list => list.iter().copied().map(Some).collect(),
+            };
+            for actor in actors {
+                let entry = AppliedBy {
+                    by: Applier::Dialogue { actor, phrase: phrase.id.clone() },
+                    trigger: Trigger::Dialogue,
+                    aim: Aim::Target,
+                    chance: 100.0,
+                    magnitude,
+                    duration: duration.max(0) as u32,
+                };
+                found.push((condition, entry));
+            }
+        }
+    }
+    for (cond, entry) in found {
+        let c = &mut ds.conditions[cond.index()];
+        if entry.is_cure() {
+            c.cured_by.push(entry);
+        } else {
+            c.applied_by.push(entry);
+        }
+    }
+}

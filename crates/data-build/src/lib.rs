@@ -2,15 +2,18 @@
 //!
 //! Later stages turn [`raw::RawGame`] into the `dhayavar-model` dataset.
 
+pub mod conversation;
+pub mod dialogue;
 pub mod groups;
 pub mod link;
 pub mod load;
 pub mod maps;
-pub mod tmx;
-pub mod worldmap;
 pub mod pipeline;
+pub mod quests;
 pub mod raw;
+pub mod tmx;
 pub mod warnings;
+pub mod worldmap;
 
 /// Crate version, taken from Cargo metadata.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
