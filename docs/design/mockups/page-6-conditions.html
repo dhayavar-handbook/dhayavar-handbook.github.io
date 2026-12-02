@@ -1,0 +1,31 @@
+<h2>Page 6 · Conditions</h2>
+<p class="subtitle">Old page: category + ~16 stat columns (HP, AC, Dmg, Crit, BC, Resist, AP, costs, round HP/AP…) and a table of what applies each one. Names and categories are real; numbers partly illustrative.</p>
+
+<div class="mockup" data-choice="cond-proposal" onclick="toggleSelect(this)" style="cursor:pointer">
+  <div class="mockup-header">Proposal · list with readable effects + drawer showing stacking and sources</div>
+  <div class="mockup-body" style="background:#f4efe3;font-family:ui-monospace,Consolas,monospace;font-size:10px;color:#1d1a14;padding:8px">
+    <div style="display:flex;gap:8px">
+      <div style="flex:1.2;min-width:0">
+        <div style="display:flex;gap:4px;margin-bottom:6px;flex-wrap:wrap"><span style="border:2px solid #1d1a14;background:#fff;padding:2px 6px;flex:1;min-width:80px">&gt; filter…</span><span style="border:2px solid #1d1a14;padding:2px 6px;background:#1d1a14;color:#f4efe3">ALL</span><span style="border:2px solid #1d1a14;padding:2px 6px">BUFF</span><span style="border:2px solid #1d1a14;padding:2px 6px">DEBUFF</span><span style="border:2px solid #1d1a14;padding:2px 6px">STACKS ☐</span></div>
+        <div style="display:grid;grid-template-columns:18px 1fr .7fr 1.7fr;gap:4px;border-bottom:3px solid #1d1a14;padding:3px 0;font-weight:bold"><span></span><span>NAME ▲</span><span>CATEGORY</span><span>EFFECT</span></div>
+        <div style="display:grid;grid-template-columns:18px 1fr .7fr 1.7fr;gap:4px;padding:5px 0;border-bottom:1px solid #1d1a14;align-items:center"><span style="background:#2b9a4a;width:14px;height:14px"></span><span>Bless <span style="background:#2b9a4a;color:#fff;padding:0 3px">BUFF</span> <span style="border:1px solid #1d1a14;padding:0 3px">STACKS</span></span><span>spiritual</span><span>+5 attack chance</span></div>
+        <div style="display:grid;grid-template-columns:18px 1fr .7fr 1.7fr;gap:4px;padding:5px 0;border-bottom:1px solid #1d1a14;align-items:center;background:#ffd84a"><span style="background:#c0392b;width:14px;height:14px"></span><b>Weak Poison</b> <span style="background:#c0392b;color:#fff;padding:0 3px">DEBUFF</span><span>blood</span><span>−1 HP each round</span></div>
+        <div style="display:grid;grid-template-columns:18px 1fr .7fr 1.7fr;gap:4px;padding:5px 0;border-bottom:1px solid #1d1a14;align-items:center"><span style="background:#2b9a4a;width:14px;height:14px"></span><span>Strength <span style="background:#2b9a4a;color:#fff;padding:0 3px">BUFF</span></span><span>physical</span><span>+1 damage</span></div>
+        <div style="display:grid;grid-template-columns:18px 1fr .7fr 1.7fr;gap:4px;padding:5px 0;align-items:center"><span style="background:#2b9a4a;width:14px;height:14px"></span><span>Shadow Regeneration <span style="background:#2b9a4a;color:#fff;padding:0 3px">BUFF</span></span><span>spiritual</span><span>+1 HP each round</span></div>
+        <div style="margin-top:6px;opacity:.7">The EFFECT column replaces ~16 numeric columns with one sentence; a "COLUMNS ▾" switch can still show the raw stat columns for sorting.</div>
+      </div>
+      <div style="flex:1;border:2px solid #1d1a14;box-shadow:-3px 3px 0 #1d1a14;background:#fff;padding:7px;min-width:0">
+        <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><span style="background:#c0392b;width:28px;height:28px"></span><div><b style="font-size:12px">Weak Poison</b><br>debuff · blood · does not stack</div></div>
+        <div style="margin-bottom:5px"><b>EFFECT</b> −1 HP at the end of each round<br><b>STACKED</b> n/a (re-applying refreshes duration)</div>
+        <div style="border-top:2px solid #1d1a14;padding-top:4px"><b>APPLIED BY</b> <span style="opacity:.7">(grouped by source)</span>
+          <div style="margin-top:3px"><u>Monsters</u> (3): Cave Spider · when it hits you · 30% · 5 rounds</div>
+          <div><u>Items</u> (2): Venom Dagger · when you hit · 15% · 4 rounds</div>
+          <div><u>Dialogue/quests</u> (1): Tainted Well · on drinking</div>
+          <div><u>Cured by</u>: Antidote · Healing Salve (clears)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<p class="subtitle" style="margin-top:16px">Proposal: same list + drawer + full-page pattern. The key change is that the stat columns collapse into a single plain-language <b>Effect</b> sentence per condition (the stacking behaviour is spelled out in the drawer); buff/debuff and stacking become badges and filters. "Applied by" is grouped by source (monsters, items, dialogue) and includes <b>cures</b>, the conditions-clearing entries the old page showed as "clears". Does this fit how you use the page? What would you change?</p>

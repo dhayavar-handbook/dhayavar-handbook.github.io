@@ -1,0 +1,34 @@
+<h2>Page 5 · Quests</h2>
+<p class="subtitle">Old page: list of icon, name, text; expanding shows the stage log lines with XP and "[End of quest]". Quests are text-heavy, so this one is a bit different. Real quest text from "Search for Andor", other values illustrative.</p>
+
+<div class="split">
+
+  <div class="mockup">
+    <div class="mockup-header">List</div>
+    <div class="mockup-body" style="background:#f4efe3;font-family:ui-monospace,Consolas,monospace;font-size:10px;color:#1d1a14;padding:8px">
+      <div style="display:flex;gap:4px;margin-bottom:6px"><span style="border:2px solid #1d1a14;background:#fff;padding:2px 6px;flex:1">&gt; filter quests…</span><span style="border:2px solid #1d1a14;padding:2px 6px">HIDE UNFINISHABLE ☐</span></div>
+      <div style="display:grid;grid-template-columns:18px 1.6fr .5fr .5fr .8fr;gap:4px;border-bottom:3px solid #1d1a14;padding:3px 0;font-weight:bold"><span></span><span>NAME ▲</span><span>STAGES</span><span>XP</span><span>STARTS WITH</span></div>
+      <div style="display:grid;grid-template-columns:18px 1.6fr .5fr .5fr .8fr;gap:4px;padding:5px 0;border-bottom:1px solid #1d1a14;align-items:center;background:#ffd84a"><span style="background:#1d1a14;width:14px;height:14px"></span><b>Search for Andor</b><span>14</span><span>2,300</span><span>Mikhail</span></div>
+      <div style="display:grid;grid-template-columns:18px 1.6fr .5fr .5fr .8fr;gap:4px;padding:5px 0;border-bottom:1px solid #1d1a14;align-items:center"><span style="background:#1d1a14;width:14px;height:14px"></span><span>Bucus' Request</span><span>6</span><span>400</span><span>Bucus</span></div>
+      <div style="display:grid;grid-template-columns:18px 1.6fr .5fr .5fr .8fr;gap:4px;padding:5px 0;align-items:center"><span style="background:#1d1a14;width:14px;height:14px"></span><span>Rats in the Cellar</span><span>3</span><span>120</span><span>Odirath</span></div>
+      <div style="margin-top:8px;opacity:.7">Names only in the list. Quest text is hidden until you open one, so scanning the list doesn't spoil anything else.</div>
+    </div>
+  </div>
+
+  <div class="mockup">
+    <div class="mockup-header">Quest page (full page; drawer is too cramped for long stories)</div>
+    <div class="mockup-body" style="background:#f4efe3;font-family:ui-monospace,Consolas,monospace;font-size:10px;color:#1d1a14;padding:8px">
+      <div style="margin-bottom:6px">QUESTS / <b>Search for Andor</b> · 14 stages · 2,300 XP</div>
+      <div style="border-left:4px solid #1d1a14;margin-left:6px;padding-left:10px">
+        <div style="margin-bottom:8px"><span style="background:#1d1a14;color:#f4efe3;padding:0 4px">1</span> My father Mikhail says that Andor has not been home since yesterday. I should go look for him in the village.<br><span style="opacity:.7">set by: <u>Mikhail</u> (dialogue)</span></div>
+        <div style="margin-bottom:8px"><span style="background:#1d1a14;color:#f4efe3;padding:0 4px">10</span> Leonid tells me that he saw Andor talking to Gruil. I should go ask Gruil if he knows more.<br><span style="opacity:.7">set by: <u>Leonid</u></span></div>
+        <div style="margin-bottom:8px"><span style="background:#1d1a14;color:#f4efe3;padding:0 4px">20</span> Gruil wants me to bring him a poison gland…<br><span style="opacity:.7">set by: <u>Gruil</u> · needs: <u>Poison gland</u> ×1 to continue</span></div>
+        <div style="margin-bottom:8px;border:2px solid #1d1a14;background:#ffd84a;padding:4px"><span style="background:#1d1a14;color:#f4efe3;padding:0 4px">…</span> <i>8 more stages</i> <span style="float:right">+250 XP at 50</span></div>
+        <div><span style="background:#1d1a14;color:#f4efe3;padding:0 4px">END</span> <b>[End of quest]</b> +500 XP · reward: <u>Silver Ring</u></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<p class="subtitle" style="margin-top:16px">Proposal: quests live as a list plus a full quest page, with no drawer, because the stage text is long and readable top to bottom. Each stage shows who or what sets it (the dialogue where the game moves progress to that number) and what's required to continue, taken from the cross-links we build in the data pipeline. XP awards and the end stage stand out, and the list shows stage count, total XP and who starts the quest. Since the first-visit spoiler gate already covers spoilers, no further hiding is needed. Does that match what you want from this page? What would you change?</p>

@@ -1,0 +1,38 @@
+<h2>Page 2 · Items</h2>
+<p class="subtitle">Old page: ~18 stat columns, category tabs, a separate Potions table, name click expands the row. Illustrative values.</p>
+
+<div class="split">
+
+  <div class="mockup" data-choice="a-table" onclick="toggleSelect(this)" style="cursor:pointer">
+    <div class="mockup-header">A · Stat table with column groups</div>
+    <div class="mockup-body" style="background:#f4efe3;font-family:ui-monospace,Consolas,monospace;font-size:10px;color:#1d1a14;padding:8px">
+      <div style="display:flex;gap:4px;margin-bottom:6px;flex-wrap:wrap">
+        <span style="background:#1d1a14;color:#f4efe3;padding:1px 6px">WEAPON</span><span style="border:2px solid #1d1a14;padding:0 5px">ARMOR</span><span style="border:2px solid #1d1a14;padding:0 5px">SHIELD</span><span style="border:2px solid #1d1a14;padding:0 5px">HEAD</span><span style="border:2px solid #1d1a14;padding:0 5px">POTION</span><span style="border:2px solid #1d1a14;padding:0 5px">…</span>
+      </div>
+      <div style="display:flex;gap:6px;margin-bottom:6px"><span style="border:2px solid #1d1a14;background:#fff;padding:2px 6px;flex:1">&gt; filter…</span><span style="border:2px solid #1d1a14;padding:2px 6px;background:#ffd84a">COLUMNS: COMBAT ▾</span></div>
+      <div style="display:grid;grid-template-columns:20px 1.6fr repeat(5,.5fr) .7fr;gap:4px;border-bottom:3px solid #1d1a14;padding:3px 0;font-weight:bold"><span></span><span>NAME ▲</span><span>AP</span><span>DMG</span><span>AC</span><span>BC</span><span>CRIT</span><span>PRICE</span></div>
+      <div style="display:grid;grid-template-columns:20px 1.6fr repeat(5,.5fr) .7fr;gap:4px;padding:4px 0;border-bottom:1px solid #1d1a14;align-items:center"><span style="background:#1d1a14;width:14px;height:14px"></span><span>Dagger of Bleeding</span><span>4</span><span>3-5</span><span>+5</span><span>0</span><span>5%</span><span>1.2k</span></div>
+      <div style="display:grid;grid-template-columns:20px 1.6fr repeat(5,.5fr) .7fr;gap:4px;padding:4px 0;border-bottom:1px solid #1d1a14;align-items:center;background:#ffd84a"><span style="background:#1d1a14;width:14px;height:14px"></span><span><b>Iron Sword</b></span><span>5</span><span>4-8</span><span>+10</span><span>0</span><span>2%</span><span>900</span></div>
+      <div style="display:grid;grid-template-columns:20px 1.6fr repeat(5,.5fr) .7fr;gap:4px;padding:4px 0;align-items:center"><span style="background:#1d1a14;width:14px;height:14px"></span><span>Rusty Knife</span><span>4</span><span>1-2</span><span>0</span><span>0</span><span>0%</span><span>12</span></div>
+      <div style="margin-top:8px;opacity:.7">Column groups: Combat · Resist/Max stats · Economy · All. Clicking a row opens the item.</div>
+    </div>
+  </div>
+
+  <div class="mockup" data-choice="b-cards" onclick="toggleSelect(this)" style="cursor:pointer">
+    <div class="mockup-header">B · Card grid with stat chips</div>
+    <div class="mockup-body" style="background:#f4efe3;font-family:ui-monospace,Consolas,monospace;font-size:10px;color:#1d1a14;padding:8px">
+      <div style="display:flex;gap:4px;margin-bottom:6px;flex-wrap:wrap">
+        <span style="background:#1d1a14;color:#f4efe3;padding:1px 6px">WEAPON</span><span style="border:2px solid #1d1a14;padding:0 5px">ARMOR</span><span style="border:2px solid #1d1a14;padding:0 5px">SHIELD</span><span style="border:2px solid #1d1a14;padding:0 5px">…</span><span style="margin-left:auto;border:2px solid #1d1a14;padding:0 5px">SORT: DMG ▾</span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div style="border:2px solid #1d1a14;box-shadow:3px 3px 0 #1d1a14;background:#fff;padding:6px"><div style="display:flex;gap:6px;align-items:center"><span style="background:#1d1a14;width:22px;height:22px"></span><b>Dagger of Bleeding</b></div><div style="margin-top:5px;display:flex;gap:3px;flex-wrap:wrap"><span style="background:#ffd84a;padding:0 3px">DMG 3-5</span><span style="background:#ddd;padding:0 3px">AP 4</span><span style="background:#ddd;padding:0 3px">CRIT 5%</span></div><div style="margin-top:4px;opacity:.7">1.2k gold</div></div>
+        <div style="border:2px solid #1d1a14;box-shadow:3px 3px 0 #1d1a14;background:#fff;padding:6px"><div style="display:flex;gap:6px;align-items:center"><span style="background:#1d1a14;width:22px;height:22px"></span><b>Iron Sword</b></div><div style="margin-top:5px;display:flex;gap:3px;flex-wrap:wrap"><span style="background:#ffd84a;padding:0 3px">DMG 4-8</span><span style="background:#ddd;padding:0 3px">AP 5</span><span style="background:#ddd;padding:0 3px">AC +10</span></div><div style="margin-top:4px;opacity:.7">900 gold</div></div>
+        <div style="border:2px solid #1d1a14;box-shadow:3px 3px 0 #1d1a14;background:#fff;padding:6px"><div style="display:flex;gap:6px;align-items:center"><span style="background:#1d1a14;width:22px;height:22px"></span><b>Rusty Knife</b></div><div style="margin-top:5px;display:flex;gap:3px"><span style="background:#ffd84a;padding:0 3px">DMG 1-2</span><span style="background:#ddd;padding:0 3px">AP 4</span></div><div style="margin-top:4px;opacity:.7">12 gold</div></div>
+        <div style="border:2px solid #1d1a14;box-shadow:3px 3px 0 #1d1a14;background:#fff;padding:6px"><div style="display:flex;gap:6px;align-items:center"><span style="background:#1d1a14;width:22px;height:22px"></span><b>War Axe</b></div><div style="margin-top:5px;display:flex;gap:3px"><span style="background:#ffd84a;padding:0 3px">DMG 6-12</span><span style="background:#ddd;padding:0 3px">AP 6</span></div><div style="margin-top:4px;opacity:.7">3.4k gold</div></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<p class="subtitle" style="margin-top:16px">My pick: <b>A</b>. The wiki's job is comparing numbers across hundreds of items, and a table does that better than cards. Columns are grouped so you don't see all 18 at once, and the Potions table becomes just another tab with its own columns (heal amount, duration) instead of a separate page. Two things to tell me: A or B, and whether row click should open a side drawer (what I'd assumed) or a full page.</p>

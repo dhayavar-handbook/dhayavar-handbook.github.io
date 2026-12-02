@@ -1,0 +1,58 @@
+<h2>How should an item's details show up?</h2>
+<p class="subtitle">Pixel-Brutalist styling. The old site expands the row inline; its backlink tables (dropped by, sold by, quest rewards…) are the main content.</p>
+
+<div class="cards">
+
+  <div class="card" data-choice="a-inline" onclick="toggleSelect(this)">
+    <div class="card-image" style="background:#f4efe3;padding:10px;font-family:ui-monospace,Consolas,monospace;font-size:11px;color:#1d1a14">
+      <div style="border:2px solid #1d1a14;background:#fff;padding:4px 6px;margin-bottom:6px">Leather Armor · ARMOR · 340</div>
+      <div style="border:2px solid #1d1a14;box-shadow:3px 3px 0 #1d1a14;background:#ffd84a;padding:6px;margin-bottom:6px">
+        <b>▾ Dagger of Bleeding</b> · WEAPON · 1.2k
+        <div style="background:#fff;border:2px solid #1d1a14;margin-top:6px;padding:5px">
+          dmg 3-5 · crit 5% · AP 4<br>
+          <u>Dropped by</u> Cave Rat, Wolf, +4<br>
+          <u>Sold by</u> Odirath, Vacor<br>
+          <u>Quest reward</u> The Lost Blade
+        </div>
+      </div>
+      <div style="border:2px solid #1d1a14;background:#fff;padding:4px 6px">Healing Potion · POTION · 60</div>
+    </div>
+    <div class="card-body"><h3>A · Expand in place</h3><p>Stay in the table; row opens with details and links. Fast browsing and comparing, but no shareable URL per item and cramped for long backlink lists.</p></div>
+  </div>
+
+  <div class="card" data-choice="b-page" onclick="toggleSelect(this)">
+    <div class="card-image" style="background:#f4efe3;padding:10px;font-family:ui-monospace,Consolas,monospace;font-size:11px;color:#1d1a14">
+      <div style="margin-bottom:6px">ITEMS / WEAPON / <b>Dagger of Bleeding</b></div>
+      <div style="display:flex;gap:8px">
+        <div style="border:2px solid #1d1a14;box-shadow:3px 3px 0 #1d1a14;background:#ffd84a;padding:8px;width:34%"><div style="width:36px;height:36px;background:#1d1a14;margin-bottom:6px"></div><b>Dagger of Bleeding</b><br>1,200 gold<br>dmg 3-5 · AP 4<br>crit 5%</div>
+        <div style="flex:1;display:flex;flex-direction:column;gap:6px">
+          <div style="border:2px solid #1d1a14;background:#fff;padding:5px"><b>DROPPED BY (6)</b><br>Cave Rat · Wolf · …</div>
+          <div style="border:2px solid #1d1a14;background:#fff;padding:5px"><b>SOLD BY (2)</b><br>Odirath · Vacor</div>
+          <div style="border:2px solid #1d1a14;background:#fff;padding:5px"><b>QUESTS (1)</b><br>The Lost Blade</div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body"><h3>B · Own page per item</h3><p>Stat card on the left, backlinks as stacked panels. Shareable URL, great for linking from forums, and fast to navigate item to monster to quest. A click away from the list.</p></div>
+  </div>
+
+  <div class="card" data-choice="c-drawer" onclick="toggleSelect(this)">
+    <div class="card-image" style="background:#f4efe3;padding:10px;font-family:ui-monospace,Consolas,monospace;font-size:11px;color:#1d1a14">
+      <div style="display:flex;gap:8px">
+        <div style="flex:1">
+          <div style="border:2px solid #1d1a14;background:#fff;padding:4px 6px;margin-bottom:5px">Leather Armor</div>
+          <div style="border:2px solid #1d1a14;background:#ffd84a;padding:4px 6px;margin-bottom:5px;box-shadow:3px 3px 0 #1d1a14"><b>Dagger of Bleeding</b></div>
+          <div style="border:2px solid #1d1a14;background:#fff;padding:4px 6px;margin-bottom:5px">Healing Potion</div>
+          <div style="border:2px solid #1d1a14;background:#fff;padding:4px 6px">Iron Helm</div>
+        </div>
+        <div style="width:48%;border:2px solid #1d1a14;box-shadow:-3px 3px 0 #1d1a14;background:#fff;padding:7px">
+          <b>Dagger of Bleeding</b> ✕<br>dmg 3-5 · AP 4<br><br>
+          <u>Dropped by</u> Cave Rat +5<br><u>Sold by</u> Odirath<br><u>Quest</u> Lost Blade<br><br>
+          <span style="background:#1d1a14;color:#f4efe3;padding:1px 4px">open full page ↗</span>
+        </div>
+      </div>
+    </div>
+    <div class="card-body"><h3>C · Side drawer + full page</h3><p>Click a row and a panel slides in beside the list, keeping your place. The URL still updates, and "open full page" gives B. Most capable, a bit more to build.</p></div>
+  </div>
+
+</div>
+<p class="subtitle" style="margin-top:20px">My pick is C: it's the quickest to browse and still has a real URL for every item. Click what you prefer and tell me what's missing.</p>

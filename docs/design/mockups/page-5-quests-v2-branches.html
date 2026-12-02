@@ -1,0 +1,39 @@
+<h2>Page 5 · Quest page (v2): branching, no stage numbers</h2>
+<p class="subtitle">Stage text is real, from "Search for Andor" (shortened). The fork is illustrative of how branches would look. Click a stage to fold or unfold what follows it.</p>
+
+<div style="font-family:ui-monospace,Consolas,monospace;font-size:11px;color:#1d1a14;background:#f4efe3;border:3px solid #1d1a14;max-width:900px;padding:12px">
+  <div style="margin-bottom:10px">QUESTS / <b>Search for Andor</b> · 2,300 XP total</div>
+
+  <div style="border:2px solid #1d1a14;background:#ffd84a;box-shadow:3px 3px 0 #1d1a14;padding:6px;max-width:520px">
+    <b>START</b> · My father Mikhail says that Andor has not been home since yesterday. I should go look for him in the village.<br>
+    <span style="opacity:.7">from: <u>Mikhail</u></span>
+  </div>
+  <div style="margin-left:24px;height:14px;border-left:3px solid #1d1a14"></div>
+  <div style="border:2px solid #1d1a14;background:#fff;padding:6px;max-width:520px">
+    Leonid tells me that he saw Andor talking to Gruil. I should go ask Gruil if he knows more.<br>
+    <span style="opacity:.7">from: <u>Leonid</u></span>
+  </div>
+  <div style="margin-left:24px;height:14px;border-left:3px solid #1d1a14"></div>
+
+  <div style="display:flex;align-items:center;gap:6px;margin-left:10px;margin-bottom:4px"><span style="border:2px solid #1d1a14;background:#1d1a14;color:#f4efe3;padding:0 6px">⑂ CHOICE · talk to Gruil</span></div>
+  <div style="display:flex;gap:12px;margin-left:10px;align-items:flex-start">
+    <div style="flex:1;border-top:3px solid #1d1a14;padding-top:8px">
+      <div style="border:2px solid #1d1a14;background:#fff;padding:6px;margin-bottom:6px"><span style="background:#ffd84a;padding:0 4px">BRANCH A</span> Gruil wants me to bring him a poison gland. Then he might talk more.<br><span style="opacity:.7">needs: <u>Poison gland</u> ×1 · from: <u>Gruil</u></span></div>
+      <div style="margin-left:14px;height:10px;border-left:3px solid #1d1a14"></div>
+      <div style="border:2px solid #1d1a14;background:#fff;padding:6px">Gruil tells me that Andor was looking for someone called Umar. I should ask his friend Gaela in Fallhaven.</div>
+    </div>
+    <div style="flex:1;border-top:3px solid #1d1a14;padding-top:8px">
+      <div style="border:2px solid #1d1a14;background:#fff;padding:6px"><span style="background:#ffd84a;padding:0 4px">BRANCH B</span> I forced Gruil to talk. He told me Andor was looking for Umar, but he won't forget this.<br><span style="opacity:.7">from: <u>Gruil</u> · −5 alignment</span></div>
+    </div>
+  </div>
+  <div style="display:flex;margin-left:10px;margin-top:6px"><div style="flex:1;border-left:3px solid #1d1a14;height:12px;margin-left:30px"></div><div style="flex:1;border-left:3px solid #1d1a14;height:12px;margin-left:30px"></div></div>
+  <div style="margin-left:10px;border-top:3px solid #1d1a14;padding-top:8px;max-width:520px">
+    <div style="border:2px solid #1d1a14;background:#fff;padding:6px">⇢ <i>paths rejoin:</i> I talked to Gaela in Fallhaven. He tells me to ask Bucus about the Thieves' Guild.<br><span style="opacity:.7">from: <u>Gaela</u></span></div>
+  </div>
+  <div style="margin-left:34px;height:14px;border-left:3px solid #1d1a14"></div>
+  <div style="border:2px solid #1d1a14;background:#fff;padding:6px;max-width:520px;text-align:center;opacity:.7">… 8 more stages ▾</div>
+  <div style="margin-left:34px;height:14px;border-left:3px solid #1d1a14"></div>
+  <div style="border:3px solid #1d1a14;background:#ffd84a;box-shadow:3px 3px 0 #1d1a14;padding:6px;max-width:520px"><b>END OF QUEST</b> +500 XP · reward: <u>Silver Ring</u></div>
+</div>
+
+<p class="subtitle" style="margin-top:16px"><b>Honest limit:</b> the quest file has no graph, only a flat list of stages. I can reconstruct branches from the dialogue (a reply that needs stage A and sets stage B means A leads to B). I tried it on this quest: it recovers real forks (stage 72 leads to 80, 110 or 128) but misses links where progress comes from kills, items or map scripts. So the branch view is "best effort": known forks are drawn, and stages with no recovered link fall back into a plain ordered list below the graph, marked "path unknown". Is a best-effort graph acceptable, or would you rather keep a plain list until branches can be verified?</p>

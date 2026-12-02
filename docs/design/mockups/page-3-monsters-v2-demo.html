@@ -1,0 +1,81 @@
+<h2>Page 3 · Monsters (v2, interactive)</h2>
+<p class="subtitle">Click the <b>Wolf</b> row. Then click "open full page ↗" in the drawer. Use the "← back to list" link to return. The fake address bar shows how the URL changes.</p>
+
+<div style="font-family:ui-monospace,Consolas,monospace;font-size:11px;color:#1d1a14;background:#f4efe3;border:3px solid #1d1a14;max-width:900px">
+
+  <div id="mx-bar" style="border-bottom:2px solid #1d1a14;padding:4px 8px;background:#fff">🔒 atwiki.github.io/<b>#/monsters</b></div>
+
+  <!-- LIST (+ drawer) -->
+  <div id="mx-list" style="padding:10px">
+    <div style="display:flex;gap:8px">
+      <div style="flex:1.1;min-width:0">
+        <div style="display:flex;gap:4px;margin-bottom:6px"><span style="border:2px solid #1d1a14;background:#fff;padding:2px 6px;flex:1">&gt; filter…</span><span style="border:2px solid #1d1a14;padding:2px 6px;background:#ffd84a">COLS: COMBAT ▾</span></div>
+        <div style="display:grid;grid-template-columns:18px 1.5fr .5fr .5fr .6fr .5fr .5fr;gap:4px;border-bottom:3px solid #1d1a14;padding:3px 0;font-weight:bold"><span></span><span>NAME</span><span>HP</span><span>AC</span><span>DMG</span><span>AP</span><span>XP ▼</span></div>
+        <div style="display:grid;grid-template-columns:18px 1.5fr .5fr .5fr .6fr .5fr .5fr;gap:4px;padding:5px 0;border-bottom:1px solid #1d1a14;align-items:center"><span style="background:#1d1a14;width:14px;height:14px"></span><span>Cave Troll</span><span>120</span><span>40</span><span>8-15</span><span>10</span><span>480</span></div>
+        <div id="mx-wolf" onclick="mxOpen()" style="display:grid;grid-template-columns:18px 1.5fr .5fr .5fr .6fr .5fr .5fr;gap:4px;padding:5px 0;border-bottom:1px solid #1d1a14;align-items:center;cursor:pointer"><span style="background:#1d1a14;width:14px;height:14px"></span><b>Wolf</b><span>30</span><span>60</span><span>2-5</span><span>8</span><span>46</span></div>
+        <div style="display:grid;grid-template-columns:18px 1.5fr .5fr .5fr .6fr .5fr .5fr;gap:4px;padding:5px 0;border-bottom:1px solid #1d1a14;align-items:center"><span style="background:#1d1a14;width:14px;height:14px"></span><span>Cave Rat</span><span>8</span><span>30</span><span>1-2</span><span>6</span><span>6</span></div>
+        <div id="mx-hint" style="margin-top:10px;opacity:.7">↑ click Wolf</div>
+      </div>
+
+      <div id="mx-drawer" style="display:none;flex:1;border:2px solid #1d1a14;box-shadow:-3px 3px 0 #1d1a14;background:#fff;padding:8px;min-width:0">
+        <div style="display:flex;justify-content:space-between"><b style="font-size:13px">Wolf</b><span onclick="mxClose()" style="cursor:pointer;border:2px solid #1d1a14;padding:0 5px">✕</span></div>
+        <div style="margin-bottom:6px">HP 30 · AC 60 · DMG 2-5 · AP 8 · XP 46</div>
+        <div id="mx-drawer-eff"></div>
+        <div style="border-top:2px solid #1d1a14;padding-top:5px;margin-top:6px"><b>DROPS</b> Wolf Pelt · Raw Meat · Gold 2-8</div>
+        <div style="border-top:2px solid #1d1a14;padding-top:5px;margin-top:6px"><b>FOUND IN</b> Fallhaven Woods, Crossglen Hills +3</div>
+        <div onclick="mxFull()" style="margin-top:8px;display:inline-block;cursor:pointer;background:#1d1a14;color:#f4efe3;padding:2px 6px">open full page ↗</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FULL PAGE -->
+  <div id="mx-full" style="display:none;padding:10px">
+    <div onclick="mxBack()" style="cursor:pointer;margin-bottom:6px;text-decoration:underline">← back to list</div>
+    <div style="font-size:11px;margin-bottom:6px">MONSTERS / <b>Wolf</b></div>
+    <div style="display:flex;gap:8px">
+      <div style="width:32%;border:2px solid #1d1a14;box-shadow:3px 3px 0 #1d1a14;background:#ffd84a;padding:8px">
+        <div style="width:44px;height:44px;background:#1d1a14;margin-bottom:6px"></div><b style="font-size:13px">Wolf</b><br>HP 30 · AC 60<br>DMG 2-5 · AP 8<br>Crit 3% · BC 5<br>XP 46
+      </div>
+      <div style="flex:1;display:flex;flex-direction:column;gap:6px">
+        <div id="mx-full-eff"></div>
+        <div style="border:2px solid #1d1a14;background:#fff;padding:6px"><b>DROPS</b> Wolf Pelt · Raw Meat · Gold 2-8</div>
+        <div style="border:2px solid #1d1a14;background:#fff;padding:6px"><b>FOUND IN</b> Fallhaven Woods · Crossglen Hills · +3</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<template id="mx-eff-tpl">
+  <div style="border:2px solid #1d1a14;background:#fff">
+    <div style="background:#1d1a14;color:#f4efe3;padding:2px 6px"><b>EFFECTS</b> <span style="opacity:.7">(conditions &amp; special effects)</span></div>
+    <div style="padding:5px 6px;border-bottom:1px solid #1d1a14"><span style="background:#ffd84a;padding:0 4px"><b>WHEN IT HITS YOU</b></span>
+      <div style="margin-top:3px">▸ <b>25%</b> chance: gives <u>you</u> <b>Bleeding</b> ×1 for 5 rounds</div>
+      <div>▸ <b>100%</b>: heals <u>itself</u> 1-2 HP</div></div>
+    <div style="padding:5px 6px;border-bottom:1px solid #1d1a14"><span style="background:#ffd84a;padding:0 4px"><b>WHEN YOU HIT IT</b></span>
+      <div style="margin-top:3px">▸ <b>30%</b> chance: gives <u>itself</u> <b>Enraged</b> ×1 for 3 rounds (+2 DMG)</div>
+      <div>▸ <b>10%</b> chance: gives <u>you</u> <b>Fear</b> ×1 for 2 rounds</div></div>
+    <div style="padding:5px 6px"><span style="background:#ffd84a;padding:0 4px"><b>WHEN IT KILLS YOU</b></span> <span style="opacity:.7">none</span></div>
+  </div>
+</template>
+
+<script>
+function mxSet(h){document.getElementById('mx-bar').innerHTML='🔒 atwiki.github.io/<b>'+h+'</b>';}
+function mxOpen(){
+  var t=document.getElementById('mx-eff-tpl').innerHTML;
+  document.getElementById('mx-drawer-eff').innerHTML=t;
+  document.getElementById('mx-drawer').style.display='block';
+  document.getElementById('mx-wolf').style.background='#ffd84a';
+  document.getElementById('mx-hint').style.display='none';
+  mxSet('#/monsters/wolf');
+}
+function mxClose(){document.getElementById('mx-drawer').style.display='none';document.getElementById('mx-wolf').style.background='';mxSet('#/monsters');}
+function mxFull(){
+  document.getElementById('mx-full-eff').innerHTML=document.getElementById('mx-eff-tpl').innerHTML;
+  document.getElementById('mx-list').style.display='none';
+  document.getElementById('mx-full').style.display='block';
+  mxSet('#/monsters/wolf (full page, same URL, drawer closed)');
+}
+function mxBack(){document.getElementById('mx-full').style.display='none';document.getElementById('mx-list').style.display='block';mxSet('#/monsters/wolf');}
+</script>
+
+<p class="subtitle" style="margin-top:16px"><b>What the demo shows:</b> the drawer keeps your scroll position and sort in the list while you inspect a row. The full page is the same content with room to breathe, for sharing a link or reading long effect lists. Effects are written as plain sentences, grouped by trigger, and say who receives each one. Wording and chance/duration come straight from the game data. Tell me if the sentence style works, and whether you want the drawer, the full page only, or both.</p>

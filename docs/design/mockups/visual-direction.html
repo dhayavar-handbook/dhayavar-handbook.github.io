@@ -1,0 +1,52 @@
+<h2>Which visual direction feels right?</h2>
+<p class="subtitle">Same Items page, three moods. Think of the overall feel; details come later. (Item names/stats are illustrative.)</p>
+
+<div class="cards">
+
+  <div class="card" data-choice="a" onclick="toggleSelect(this)">
+    <div class="card-image" style="background:#16130f;padding:0">
+      <div style="font-family:Georgia,serif;color:#e8d9b5;padding:10px 14px;border-bottom:2px solid #8a6a2f;background:linear-gradient(#2a2118,#1a150f);display:flex;gap:14px;align-items:center;font-size:13px">
+        <b style="color:#d4a447;letter-spacing:1px">ANDOR'S TRAIL</b><span>Items</span><span style="opacity:.6">Monsters</span><span style="opacity:.6">Quests</span><span style="opacity:.6">Maps</span>
+      </div>
+      <div style="padding:10px 14px;font-family:Georgia,serif;color:#e8d9b5;font-size:12px">
+        <div style="border:1px solid #5b4524;background:#221b13;padding:6px 8px;margin-bottom:8px;color:#9c8a66">⚲ Search items…</div>
+        <div style="display:grid;grid-template-columns:24px 1fr 60px 50px;gap:6px;padding:5px 0;border-bottom:1px solid #3a2e1c;align-items:center"><span style="background:#8a6a2f;width:18px;height:18px;display:inline-block;border:1px solid #d4a447"></span><span style="color:#d4a447">Dagger of Bleeding</span><span>Weapon</span><span>1.2k</span></div>
+        <div style="display:grid;grid-template-columns:24px 1fr 60px 50px;gap:6px;padding:5px 0;border-bottom:1px solid #3a2e1c;align-items:center"><span style="background:#5b6b3a;width:18px;height:18px;display:inline-block;border:1px solid #9aae6a"></span><span style="color:#9aae6a">Leather Armor</span><span>Armor</span><span>340</span></div>
+        <div style="display:grid;grid-template-columns:24px 1fr 60px 50px;gap:6px;padding:5px 0;align-items:center"><span style="background:#7a3a3a;width:18px;height:18px;display:inline-block;border:1px solid #c26a6a"></span><span>Healing Potion</span><span>Potion</span><span>60</span></div>
+      </div>
+    </div>
+    <div class="card-body"><h3>A · Parchment &amp; Torchlight</h3><p>Dark warm browns, gold accents, serif headings. Leans into the RPG fantasy, like an in-game menu.</p></div>
+  </div>
+
+  <div class="card" data-choice="b" onclick="toggleSelect(this)">
+    <div class="card-image" style="background:#0e1116;padding:0">
+      <div style="font-family:system-ui,sans-serif;color:#d7dce4;padding:10px 14px;border-bottom:1px solid #222a35;display:flex;gap:14px;align-items:center;font-size:13px">
+        <b style="color:#7cc4a0">◆ AT Wiki</b><span style="background:#1b2430;padding:2px 8px;border-radius:6px">Items</span><span style="opacity:.55">Monsters</span><span style="opacity:.55">Quests</span><span style="opacity:.55">Maps</span><span style="margin-left:auto;background:#1b2430;padding:2px 8px;border-radius:6px;opacity:.7">⌘K</span>
+      </div>
+      <div style="padding:10px 14px;font-family:system-ui,sans-serif;color:#d7dce4;font-size:12px">
+        <div style="display:flex;gap:6px;margin-bottom:8px"><span style="background:#1b2430;border-radius:999px;padding:2px 10px">Weapon</span><span style="background:#7cc4a0;color:#0e1116;border-radius:999px;padding:2px 10px">Armor</span><span style="background:#1b2430;border-radius:999px;padding:2px 10px">Potion</span></div>
+        <div style="display:grid;grid-template-columns:28px 1fr 70px 50px;gap:6px;padding:6px 8px;background:#151b24;border-radius:8px;margin-bottom:4px;align-items:center"><span style="background:#7cc4a0;width:18px;height:18px;border-radius:5px"></span><span>Leather Armor</span><span style="opacity:.6">Armor</span><span>340</span></div>
+        <div style="display:grid;grid-template-columns:28px 1fr 70px 50px;gap:6px;padding:6px 8px;border-radius:8px;margin-bottom:4px;align-items:center"><span style="background:#e0a35a;width:18px;height:18px;border-radius:5px"></span><span>Dagger of Bleeding</span><span style="opacity:.6">Weapon</span><span>1.2k</span></div>
+        <div style="display:grid;grid-template-columns:28px 1fr 70px 50px;gap:6px;padding:6px 8px;border-radius:8px;align-items:center"><span style="background:#e07a7a;width:18px;height:18px;border-radius:5px"></span><span>Healing Potion</span><span style="opacity:.6">Potion</span><span>60</span></div>
+      </div>
+    </div>
+    <div class="card-body"><h3>B · Modern Dark Tool</h3><p>Slate background, one mint accent, filter chips, command palette (⌘K). Feels like Linear or a dev tool. Fast and dense.</p></div>
+  </div>
+
+  <div class="card" data-choice="c" onclick="toggleSelect(this)">
+    <div class="card-image" style="background:#f4efe3;padding:0">
+      <div style="font-family:ui-monospace,Consolas,monospace;color:#1d1a14;padding:10px 14px;border-bottom:3px solid #1d1a14;display:flex;gap:14px;align-items:center;font-size:12px">
+        <b style="background:#1d1a14;color:#f4efe3;padding:2px 6px">AT/WIKI</b><span>ITEMS</span><span style="opacity:.5">MONSTERS</span><span style="opacity:.5">QUESTS</span><span style="opacity:.5">MAPS</span>
+      </div>
+      <div style="padding:10px 14px;font-family:ui-monospace,Consolas,monospace;color:#1d1a14;font-size:12px">
+        <div style="border:2px solid #1d1a14;padding:5px 8px;margin-bottom:8px;background:#fff">&gt; search_</div>
+        <div style="display:grid;grid-template-columns:24px 1fr 60px 50px;gap:6px;padding:5px;border:2px solid #1d1a14;box-shadow:3px 3px 0 #1d1a14;margin-bottom:8px;align-items:center;background:#ffd84a"><span style="background:#1d1a14;width:16px;height:16px;display:inline-block"></span><b>Dagger of Bleeding</b><span>WEAPON</span><span>1.2k</span></div>
+        <div style="display:grid;grid-template-columns:24px 1fr 60px 50px;gap:6px;padding:5px;border:2px solid #1d1a14;box-shadow:3px 3px 0 #1d1a14;align-items:center;background:#fff"><span style="background:#4a8f5a;width:16px;height:16px;display:inline-block"></span><b>Leather Armor</b><span>ARMOR</span><span>340</span></div>
+      </div>
+    </div>
+    <div class="card-body"><h3>C · Pixel-Brutalist</h3><p>Cream paper, hard black borders and offset shadows, monospace. Matches the game's chunky pixel art; very distinctive.</p></div>
+  </div>
+
+</div>
+
+<p class="subtitle" style="margin-top:20px">Click one (or several if you like parts of each), then tell me in the terminal what you like or don't. Light/dark variants are easy to add to any of them.</p>

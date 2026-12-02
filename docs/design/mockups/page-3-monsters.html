@@ -1,0 +1,29 @@
+<h2>Page 3 · Monsters</h2>
+<p class="subtitle">Same table pattern as Items (sticky header, column groups, filter). What's different is the detail: where it lives, what it drops, what it says. Illustrative values.</p>
+
+<div class="mockup" data-choice="monsters-proposal" onclick="toggleSelect(this)" style="cursor:pointer">
+  <div class="mockup-header">Proposal · Table + detail drawer (drawer shown open)</div>
+  <div class="mockup-body" style="background:#f4efe3;font-family:ui-monospace,Consolas,monospace;font-size:10px;color:#1d1a14;padding:8px">
+    <div style="display:flex;gap:8px">
+      <div style="flex:1.2">
+        <div style="display:flex;gap:4px;margin-bottom:6px"><span style="border:2px solid #1d1a14;background:#fff;padding:2px 6px;flex:1">&gt; filter…</span><span style="border:2px solid #1d1a14;padding:2px 6px;background:#ffd84a">COLS: COMBAT ▾</span><span style="border:2px solid #1d1a14;padding:2px 6px">SORT XP ▾</span></div>
+        <div style="display:grid;grid-template-columns:18px 1.5fr .5fr .5fr .6fr .5fr .5fr;gap:4px;border-bottom:3px solid #1d1a14;padding:3px 0;font-weight:bold;background:#f4efe3"><span></span><span>NAME</span><span>HP</span><span>AC</span><span>DMG</span><span>AP</span><span>XP ▼</span></div>
+        <div style="display:grid;grid-template-columns:18px 1.5fr .5fr .5fr .6fr .5fr .5fr;gap:4px;padding:4px 0;border-bottom:1px solid #1d1a14;align-items:center"><span style="background:#1d1a14;width:14px;height:14px"></span><span>Cave Troll</span><span>120</span><span>40</span><span>8-15</span><span>10</span><span>480</span></div>
+        <div style="display:grid;grid-template-columns:18px 1.5fr .5fr .5fr .6fr .5fr .5fr;gap:4px;padding:4px 0;border-bottom:1px solid #1d1a14;align-items:center;background:#ffd84a"><span style="background:#1d1a14;width:14px;height:14px"></span><b>Wolf</b><span>30</span><span>60</span><span>2-5</span><span>8</span><span>46</span></div>
+        <div style="display:grid;grid-template-columns:18px 1.5fr .5fr .5fr .6fr .5fr .5fr;gap:4px;padding:4px 0;align-items:center"><span style="background:#1d1a14;width:14px;height:14px"></span><span>Cave Rat</span><span>8</span><span>30</span><span>1-2</span><span>6</span><span>6</span></div>
+      </div>
+      <div style="flex:1;border:2px solid #1d1a14;box-shadow:-3px 3px 0 #1d1a14;background:#fff;padding:7px">
+        <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><span style="background:#1d1a14;width:28px;height:28px"></span><div><b style="font-size:12px">Wolf</b><br>Lv ~6 · XP 46 · bleeds</div></div>
+        <div style="border-top:2px solid #1d1a14;padding-top:4px;margin-bottom:5px"><b>DROPS</b>
+          <div style="display:flex;align-items:center;gap:4px;margin-top:2px"><span style="width:80px">Wolf Pelt</span><span style="flex:1;height:8px;border:1px solid #1d1a14"><span style="display:block;width:70%;height:100%;background:#1d1a14"></span></span>70%</div>
+          <div style="display:flex;align-items:center;gap:4px"><span style="width:80px">Raw Meat</span><span style="flex:1;height:8px;border:1px solid #1d1a14"><span style="display:block;width:35%;height:100%;background:#1d1a14"></span></span>35%</div>
+          <div style="display:flex;align-items:center;gap:4px"><span style="width:80px">Gold</span><span style="opacity:.7">2-8</span></div>
+        </div>
+        <div style="border-top:2px solid #1d1a14;padding-top:4px;margin-bottom:5px"><b>FOUND IN</b><br>Fallhaven Woods · Crossglen Hills +3 <span style="background:#1d1a14;color:#f4efe3;padding:0 3px">map ↗</span></div>
+        <div style="border-top:2px solid #1d1a14;padding-top:4px"><b>APPLIES</b> Bleeding (25%) · <b>DIALOGUE</b> none</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<p class="subtitle" style="margin-top:16px">Proposal: same table behaviour as Items, minus the category tabs. In their place are filters for monster type/faction and for "found in map". The drawer shows drops as chance bars, spawn locations that link to the map, applied conditions, and any conversation. Click if this works, and tell me what you'd add, e.g. a "how hard is it for my level" estimate using the XP and combat formulas.</p>

@@ -1,0 +1,65 @@
+<h2>Page 9 · Calculator (build + optimizer)</h2>
+<p class="subtitle">Two tabs on one page: <b>Build</b> (what you have vs. an opponent) and <b>Optimizer</b> (find the best gear). The result always stays visible while you tweak. Values illustrative.</p>
+
+<div class="split">
+
+  <div class="mockup">
+    <div class="mockup-header">Tab 1 · Build</div>
+    <div class="mockup-body" style="background:#f4efe3;font-family:ui-monospace,Consolas,monospace;font-size:10px;color:#1d1a14;padding:8px">
+      <div style="display:flex;gap:4px;margin-bottom:6px;align-items:center"><span style="background:#1d1a14;color:#f4efe3;padding:2px 8px">BUILD</span><span style="border:2px solid #1d1a14;padding:0 8px">OPTIMIZER</span><span style="margin-left:auto;border:2px solid #1d1a14;padding:0 6px;background:#fff">⧉ COPY LINK</span></div>
+      <div style="display:flex;gap:6px">
+        <div style="flex:1.5;display:flex;flex-direction:column;gap:5px;min-width:0">
+          <div style="border:2px solid #1d1a14;background:#fff;padding:4px"><b>LEVEL</b> 30 &nbsp; points left: <span style="background:#ffd84a;padding:0 3px">0</span><br>HP +5 · AC +3 · DMG +2 · crit +1</div>
+          <div style="border:2px solid #1d1a14;background:#fff;padding:4px"><b>EQUIPMENT</b>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:3px;margin-top:3px">
+              <div style="border:1px solid #1d1a14;padding:2px"><span style="opacity:.6">weapon</span><br>Iron Sword</div>
+              <div style="border:1px solid #1d1a14;padding:2px"><span style="opacity:.6">shield</span><br>Buckler</div>
+              <div style="border:1px solid #1d1a14;padding:2px"><span style="opacity:.6">head</span><br>Iron Helm</div>
+              <div style="border:1px solid #1d1a14;padding:2px"><span style="opacity:.6">body</span><br>Leather Armor</div>
+              <div style="border:1px solid #1d1a14;padding:2px"><span style="opacity:.6">feet</span><br>—</div>
+              <div style="border:1px solid #1d1a14;padding:2px"><span style="opacity:.6">ring ×2</span><br>Silver Ring</div>
+            </div></div>
+          <div style="border:2px solid #1d1a14;background:#fff;padding:4px"><b>SKILLS</b> Fortitude 3 · Weapon prof. 2 · …</div>
+          <div style="border:2px solid #1d1a14;background:#fff;padding:4px"><b>ACTIVE CONDITIONS</b> Bless · Strength</div>
+        </div>
+        <div style="flex:1;border:3px solid #1d1a14;box-shadow:3px 3px 0 #1d1a14;background:#ffd84a;padding:6px;min-width:0">
+          <b>VS</b> <span style="border:2px solid #1d1a14;background:#fff;padding:0 4px">Cave Troll ▾</span>
+          <div style="margin-top:6px;font-size:13px"><b>38.4</b> dmg/turn</div>
+          <div>4 turns to kill</div>
+          <div>HP change per kill: <b>−22</b></div>
+          <div style="margin-top:4px;opacity:.8">▸ formulas</div>
+          <div style="border-top:2px solid #1d1a14;margin-top:5px;padding-top:4px"><b>PLAYER</b> HP 180 · AC 90 · BC 20 · crit 8%</div>
+        </div>
+      </div>
+      <div style="margin-top:4px;opacity:.7">Results panel stays pinned on scroll.</div>
+    </div>
+  </div>
+
+  <div class="mockup">
+    <div class="mockup-header">Tab 2 · Optimizer</div>
+    <div class="mockup-body" style="background:#f4efe3;font-family:ui-monospace,Consolas,monospace;font-size:10px;color:#1d1a14;padding:8px">
+      <div style="display:flex;gap:4px;margin-bottom:6px;align-items:center"><span style="border:2px solid #1d1a14;padding:0 8px">BUILD</span><span style="background:#1d1a14;color:#f4efe3;padding:2px 8px">OPTIMIZER</span><span style="margin-left:auto;border:2px solid #1d1a14;padding:0 6px;background:#fff">ENGINE: GPU ✓</span></div>
+      <div style="display:flex;gap:6px">
+        <div style="flex:1;border:2px solid #1d1a14;background:#fff;padding:5px;min-width:0">
+          <b>SETTINGS</b>
+          <div style="margin-top:3px">Targets: <span style="border:1px solid #1d1a14;padding:0 3px">Cave Troll ✕</span> <span style="border:1px solid #1d1a14;padding:0 3px">Wolf ✕</span> +</div>
+          <div>Max item level: 40 · Candidates/slot: 12</div>
+          <div>Max HP loss/kill: 60</div>
+          <div>Locked: <span style="border:1px solid #1d1a14;padding:0 3px">weapon: Iron Sword</span></div>
+          <div>Excluded: Cursed Ring ✕ · +</div>
+          <div style="margin-top:5px"><span style="background:#ffd84a;border:2px solid #1d1a14;padding:1px 8px;box-shadow:2px 2px 0 #1d1a14">▶ RUN</span> <span style="opacity:.7">38% · 1.2M builds/s</span></div>
+        </div>
+        <div style="flex:1.3;border:2px solid #1d1a14;background:#fff;padding:5px;min-width:0">
+          <b>TOP BUILDS</b>
+          <div style="display:grid;grid-template-columns:14px 1fr .6fr .6fr .6fr;gap:3px;border-bottom:2px solid #1d1a14;font-weight:bold;margin-top:3px"><span>#</span><span>GEAR</span><span>DMG/T</span><span>HP/KILL</span><span></span></div>
+          <div style="display:grid;grid-template-columns:14px 1fr .6fr .6fr .6fr;gap:3px;padding:3px 0;border-bottom:1px solid #1d1a14;background:#ffd84a"><span>1</span><span>War Axe + Buckler +3</span><span>44.1</span><span>−18</span><span style="background:#1d1a14;color:#f4efe3;text-align:center">APPLY</span></div>
+          <div style="display:grid;grid-template-columns:14px 1fr .6fr .6fr .6fr;gap:3px;padding:3px 0;border-bottom:1px solid #1d1a14"><span>2</span><span>Iron Sword + Tower +3</span><span>41.9</span><span>−16</span><span style="background:#1d1a14;color:#f4efe3;text-align:center">APPLY</span></div>
+          <div style="display:grid;grid-template-columns:14px 1fr .6fr .6fr .6fr;gap:3px;padding:3px 0"><span>3</span><span>…</span><span>40.2</span><span>−21</span><span style="background:#1d1a14;color:#f4efe3;text-align:center">APPLY</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<p class="subtitle" style="margin-top:16px"><b>Changes from the old page:</b> equipment as a slot grid with item icons instead of a column of dropdowns; the Results card pinned beside the build so you see damage change as you edit; Level, Skills and Conditions as compact cards; "Apply" on an optimizer result loads it into the Build tab. The whole state stays in the URL, with a Copy link button. The optimizer shows which engine is in use (GPU, worker pool or single thread) plus progress and throughput, with the experiment's fallback chain behind it. The cost/exp formulas are not pages; they just power the Items and Monsters columns. Does this layout work for you? What would you change?</p>

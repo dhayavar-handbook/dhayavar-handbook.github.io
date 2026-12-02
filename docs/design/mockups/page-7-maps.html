@@ -1,0 +1,54 @@
+<h2>Page 7 · Maps</h2>
+<p class="subtitle">Two views. The map art below is a stand-in grid; the real thing shows the game's tile maps pre-rendered at build time.</p>
+
+<div class="split">
+
+  <div class="mockup">
+    <div class="mockup-header">Global map (world)</div>
+    <div class="mockup-body" style="background:#f4efe3;font-family:ui-monospace,Consolas,monospace;font-size:10px;color:#1d1a14;padding:8px">
+      <div style="display:flex;gap:4px;margin-bottom:6px"><span style="border:2px solid #1d1a14;background:#fff;padding:2px 6px;flex:1">&gt; find a map…</span><span style="border:2px solid #1d1a14;padding:2px 6px">+</span><span style="border:2px solid #1d1a14;padding:2px 6px">−</span></div>
+      <div style="position:relative;height:190px;border:3px solid #1d1a14;background:repeating-linear-gradient(45deg,#e6dfcc 0 6px,#efe8d6 6px 12px);overflow:hidden">
+        <div style="position:absolute;left:20px;top:30px;width:70px;height:50px;border:2px solid #1d1a14;background:#9ac07a;padding:2px">Crossglen</div>
+        <div style="position:absolute;left:100px;top:20px;width:80px;height:60px;border:2px solid #1d1a14;background:#9ac07a;padding:2px">Fallhaven Woods</div>
+        <div style="position:absolute;left:100px;top:90px;width:90px;height:70px;border:3px solid #1d1a14;background:#ffd84a;box-shadow:3px 3px 0 #1d1a14;padding:2px"><b>Fallhaven</b><br>town · 14 NPCs</div>
+        <div style="position:absolute;left:200px;top:60px;width:70px;height:80px;border:2px solid #1d1a14;background:#c9b48a;padding:2px">Stoutford</div>
+        <div style="position:absolute;left:20px;top:100px;width:60px;height:50px;border:2px solid #1d1a14;background:#8aa6c9;padding:2px">Lake</div>
+        <div style="position:absolute;right:6px;bottom:6px;background:#1d1a14;color:#f4efe3;padding:1px 4px">drag to pan · scroll to zoom</div>
+      </div>
+      <div style="margin-top:6px;opacity:.8">Segments are the game's world-map tiles; click one to open its local map. Hover shows name and a summary.</div>
+    </div>
+  </div>
+
+  <div class="mockup">
+    <div class="mockup-header">Local map (e.g. Fallhaven)</div>
+    <div class="mockup-body" style="background:#f4efe3;font-family:ui-monospace,Consolas,monospace;font-size:10px;color:#1d1a14;padding:8px">
+      <div style="margin-bottom:5px">MAPS / <b>Fallhaven</b></div>
+      <div style="display:flex;gap:6px">
+        <div style="flex:1.5;position:relative;height:190px;border:3px solid #1d1a14;background:repeating-linear-gradient(0deg,#cdbf9a 0 15px,#d8cba8 15px 30px);overflow:hidden">
+          <div style="position:absolute;left:30px;top:40px;width:18px;height:18px;border:2px solid #1d1a14;background:#e0452b" title="spawn"></div>
+          <div style="position:absolute;left:90px;top:100px;width:18px;height:18px;border:2px solid #1d1a14;background:#e0452b"></div>
+          <div style="position:absolute;left:120px;top:60px;width:18px;height:18px;border:3px solid #1d1a14;background:#ffd84a;box-shadow:2px 2px 0 #1d1a14"></div>
+          <div style="position:absolute;left:60px;top:140px;width:16px;height:16px;border:2px solid #1d1a14;background:#2b6fe0"></div>
+          <div style="position:absolute;right:0;top:70px;width:10px;height:50px;background:#1d1a14"></div>
+          <div style="position:absolute;right:6px;bottom:6px;background:#1d1a14;color:#f4efe3;padding:1px 4px">drag · scroll to zoom</div>
+        </div>
+        <div style="flex:1;border:2px solid #1d1a14;background:#fff;padding:6px;min-width:0">
+          <b>LAYERS</b>
+          <div>☑ <span style="background:#e0452b;color:#fff;padding:0 3px">■</span> Monsters (12)</div>
+          <div>☑ <span style="background:#ffd84a;padding:0 3px">■</span> NPCs (6)</div>
+          <div>☑ <span style="background:#2b6fe0;color:#fff;padding:0 3px">■</span> Containers (4)</div>
+          <div>☑ ▮ Exits (3) · ☐ Signs (5)</div>
+          <div style="border-top:2px solid #1d1a14;margin-top:5px;padding-top:4px"><b>ON THIS MAP</b>
+            <div style="background:#ffd84a;padding:0 3px">Odirath · NPC ◂ highlighted</div>
+            <div>Wolf ×3 · Cave Rat ×4</div>
+            <div>Exit → <u>Fallhaven Woods</u></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<p class="subtitle" style="margin-top:16px"><b>How it works:</b> the map is a pre-rendered image (generated at build time, fast to load), with interactive markers on top. The side panel has layer toggles and a list of what's on the map. Hovering or clicking an entry highlights its marker, and marker clicks open the monster, NPC or item. That also covers links from other pages, e.g. "Found in Fallhaven" on a monster centers the map on that spawn. Exits link to the neighboring map. The global map is the pannable, zoomable world with clickable segments and a find-a-map search. One difference from the old site: marker positions are the real spawn zones, not randomly scattered icons.</p>
+<p class="subtitle">Tell me what you'd change, e.g. markers as the monster's own icon vs plain colored squares, or whether a mini-map belongs on the page.</p>

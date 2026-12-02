@@ -1,0 +1,39 @@
+<h2>Page 7 · Maps (v2): global map + "other worlds" panel</h2>
+<p class="subtitle">Group and segment names are real (from the game's world map file); map art is a stand-in grid. Click a group to open it, and click a level tab to switch.</p>
+
+<div style="font-family:ui-monospace,Consolas,monospace;font-size:11px;color:#1d1a14;background:#f4efe3;border:3px solid #1d1a14;max-width:920px;padding:10px">
+  <div style="display:flex;gap:6px;margin-bottom:8px"><span style="border:2px solid #1d1a14;background:#fff;padding:3px 8px;flex:1">&gt; find a map…</span><span style="border:2px solid #1d1a14;padding:3px 8px;background:#ffd84a">VIEWING: <b>OVERWORLD</b> · 567 maps</span></div>
+
+  <div style="display:flex;gap:10px;align-items:flex-start">
+
+    <!-- viewport -->
+    <div style="flex:1;position:relative;height:330px;border:3px solid #1d1a14;background:repeating-linear-gradient(45deg,#e6dfcc 0 6px,#efe8d6 6px 12px);overflow:hidden">
+      <div style="position:absolute;left:30px;top:40px;width:120px;height:90px;border:2px solid #1d1a14;background:#9ac07a;padding:3px">Crossglen</div>
+      <div style="position:absolute;left:170px;top:30px;width:140px;height:100px;border:2px solid #1d1a14;background:#9ac07a;padding:3px">Fallhaven Woods</div>
+      <div style="position:absolute;left:160px;top:150px;width:160px;height:120px;border:3px solid #1d1a14;background:#ffd84a;box-shadow:3px 3px 0 #1d1a14;padding:3px"><b>Fallhaven</b></div>
+      <div style="position:absolute;left:340px;top:100px;width:110px;height:140px;border:2px solid #1d1a14;background:#c9b48a;padding:3px">Stoutford</div>
+      <div style="position:absolute;left:30px;top:160px;width:100px;height:100px;border:2px solid #1d1a14;background:#8aa6c9;padding:3px">Lake</div>
+      <div style="position:absolute;left:210px;top:278px;width:20px;height:20px;border:3px solid #1d1a14;background:#1d1a14;color:#f4efe3;text-align:center;line-height:16px" title="cave entrance">▼</div>
+      <div style="position:absolute;right:6px;bottom:6px;background:#1d1a14;color:#f4efe3;padding:1px 4px">drag to pan · scroll to zoom</div>
+    </div>
+
+    <!-- other worlds panel -->
+    <div style="width:250px;border:2px solid #1d1a14;box-shadow:3px 3px 0 #1d1a14;background:#fff">
+      <div style="background:#1d1a14;color:#f4efe3;padding:3px 7px"><b>OTHER WORLDS</b> <span style="opacity:.7">· off the overworld</span></div>
+      <div style="padding:5px 7px;border-bottom:1px solid #1d1a14;background:#ffd84a"><b>◂ OVERWORLD</b> <span style="float:right">567</span></div>
+
+      <div style="padding:5px 7px;border-bottom:1px solid #1d1a14"><b>▾ RATDOM</b> <span style="float:right;opacity:.7">4 levels · 138</span>
+        <div style="margin-top:4px;display:flex;gap:3px;flex-wrap:wrap"><span style="border:2px solid #1d1a14;padding:0 5px">CAVE</span><span style="border:2px solid #1d1a14;padding:0 5px;background:#1d1a14;color:#f4efe3">LVL 4</span><span style="border:2px solid #1d1a14;padding:0 5px">LVL 5</span><span style="border:2px solid #1d1a14;padding:0 5px">LVL 6</span></div></div>
+
+      <div style="padding:5px 7px;border-bottom:1px solid #1d1a14"><b>▾ UNDERTELL</b> <span style="float:right;opacity:.7">6 floors · 39</span>
+        <div style="margin-top:4px;display:flex;gap:3px;flex-wrap:wrap"><span style="border:2px solid #1d1a14;padding:0 5px">F1</span><span style="border:2px solid #1d1a14;padding:0 5px">F2</span><span style="border:2px solid #1d1a14;padding:0 5px">L3</span><span style="border:2px solid #1d1a14;padding:0 5px">L4</span><span style="border:2px solid #1d1a14;padding:0 5px">L5</span><span style="border:2px solid #1d1a14;padding:0 5px">L7</span></div></div>
+
+      <div style="padding:5px 7px;border-bottom:1px solid #1d1a14"><b>▸ MINES</b> <span style="float:right;opacity:.7">Elm 4 · Lost 4</span></div>
+      <div style="padding:5px 7px;border-bottom:1px solid #1d1a14"><b>▸ CAVES</b> <span style="float:right;opacity:.7">22</span></div>
+      <div style="padding:5px 7px"><b>▸ BLACKWATER</b> <span style="float:right;opacity:.7">6</span></div>
+    </div>
+  </div>
+</div>
+
+<p class="subtitle" style="margin-top:16px"><b>How it works:</b> the panel sits beside the global map. "Overworld" is the main map. Each group is a family of separate map clusters (Ratdom's levels, Undertell's floors, the mines, the caves) that the old site never made reachable from the world map. Click a level tab and the viewport switches to that cluster's own pannable map, and its maps stay clickable. Cave entrances on the overworld (the ▼ marker) jump straight to the matching group. Group names and ordering come from the game's segment ids, plus a small hand-written override table for naming and grouping.</p>
+<p class="subtitle">The local (single-area) map page is now just the map with markers, with no side panel or layer toggles. Hovering a marker shows its name, and clicking opens the monster, NPC or exit. Does the panel work the way you pictured it? What would you change?</p>
