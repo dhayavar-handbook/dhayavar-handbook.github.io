@@ -51,9 +51,27 @@ MSEDGEDRIVER="C:/path/to/msedgedriver.exe" cargo test -p dhayavar-app --target w
 $env:MSEDGEDRIVER = "C:\path\to\msedgedriver.exe"; cargo test -p dhayavar-app --target wasm32-unknown-unknown
 ```
 
-Build the app (emits `crates/app/dist/index.html`) and project automation:
+Build the app alone (emits `crates/app/dist/index.html`):
 
 ```sh
 cd crates/app && trunk build --release
-cargo xtask
 ```
+
+## Building the site (`cargo xtask`)
+
+```sh
+cargo xtask data  --fetch                # site data (blobs, search, icon atlas) -> dist/data (emptied first)
+cargo xtask maps  --game-dir <checkout>  # map images + previews + maps.json -> dist/maps
+cargo xtask site  --fetch                # data + maps + `trunk build --release`, then a size report
+cargo xtask serve [--fetch]              # `trunk serve` for crates/app (data + maps first if a game source is given)
+```
+
+- Game source: `--game-dir <path>` (a checkout holding `AndorsTrail/res` or `res`; `DHAYAVAR_GAME_DIR` works too)
+  or `--fetch`, which resolves `--game-ref <branch|tag|commit>` (default `master`) to a commit, prints it, downloads
+  that commit into `.cache/game/<commit>` once and records it as `game_commit` in `dist/data/manifest.json` and
+  `dist/maps/maps.json`. `GITHUB_TOKEN`, when set, is sent to the GitHub API (rate limit).
+- Maps are cached in `.cache/maps` by the content of each map and of the tilesheets it draws from, so an unchanged
+  map is copied, not drawn again; deleting `dist/` is cheap. Delete `.cache/maps` to force a full render.
+- `cargo xtask` uses the `xtask` cargo profile (optimized native build; see `Cargo.toml`).
+- The size report lists raw and transferred bytes per group and the first visit (app, core blob, atlas) against
+  the 1 MB budget. Data warnings are printed as `warning:` lines; they do not fail the build.

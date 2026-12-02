@@ -22,6 +22,7 @@ toml = "0.8"
 tar = "0.4"
 zopfli = "0.8.4"
 sha2 = "0.11.3"
+rayon = "1"
 image = { version = "0.25.10", default-features = false, features = ["png", "webp"] }
 
 [dev-dependencies]

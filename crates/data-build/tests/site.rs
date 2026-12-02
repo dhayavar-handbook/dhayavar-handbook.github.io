@@ -328,3 +328,27 @@ fn real_site_data_report() {
     let missing: Vec<&IconId> = icons.iter().filter(|i| !built.icons.contains_key(*i)).collect();
     assert!(missing.is_empty(), "icons missing from the atlas: {missing:?}");
 }
+
+#[test]
+fn atlas_is_listed_in_the_manifest_and_counted_in_the_budget() {
+    let mut built = fixture();
+    let icons = atlas::referenced_icons(&built);
+    let (game, _) = synthetic_game(&icons);
+    let out = tempfile::tempdir().unwrap();
+    let (manifest, _) = write_site_data(&mut built, game.path(), out.path()).unwrap();
+    assert_eq!(read_manifest(out.path()), manifest);
+    let entry = manifest.file("atlas").expect("atlas listed");
+    assert_eq!(entry.name_hashed, built.atlas);
+    let size = std::fs::metadata(out.path().join(&built.atlas)).unwrap().len();
+    assert_eq!((entry.bytes_gz, entry.bytes_raw), (size, size), "images are served as stored");
+    assert_eq!(manifest.game_commit, None);
+
+    let core = manifest.file("core").unwrap().bytes_gz;
+    // Exactly at the budget with the atlas counted: no warning; one byte over: warning.
+    let wasm = blob::FIRST_VISIT_BUDGET_GZ - core - size;
+    assert!(blob::check_budget(&manifest, wasm).is_none());
+    assert_eq!(
+        blob::check_budget(&manifest, wasm + 1),
+        Some(Warning::OverBudget { core_gz: core, atlas: size, wasm_gz: wasm + 1, budget: blob::FIRST_VISIT_BUDGET_GZ })
+    );
+}

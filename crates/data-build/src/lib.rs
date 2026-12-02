@@ -13,6 +13,7 @@ pub mod maps;
 pub mod pipeline;
 pub mod quests;
 pub mod raw;
+pub mod render;
 pub mod search;
 pub mod tmx;
 pub mod warnings;

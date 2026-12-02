@@ -179,6 +179,52 @@ pub fn fetch_game(dest: &Path, git_ref: Option<&str>) -> Result<(), LoadError> {
         "https://codeload.github.com/{REPO}/tar.gz/{}",
         git_ref.unwrap_or("master")
     );
+    let mut response = agent()
+        .get(&url)
+        .call()
+        .map_err(|e| LoadError::Download(format!("{url}: {e}")))?;
+    let gz = flate2::read::GzDecoder::new(response.body_mut().as_reader());
+    extract_res(gz, dest)
+}
+
+/// Resolves a branch, tag or commit of the game repository (default
+/// `master`) to its full commit hash, with the GitHub API. Fetching that
+/// hash with [`fetch_game`] then pins the download, and the hash can be
+/// recorded so a build is traceable. Sends `GITHUB_TOKEN` when set (higher
+/// rate limit in CI).
+pub fn resolve_commit(git_ref: Option<&str>) -> Result<String, LoadError> {
+    let git_ref = git_ref.unwrap_or("master");
+    if !git_ref.bytes().all(|b| b.is_ascii_alphanumeric() || b"._-/".contains(&b)) || git_ref.is_empty() {
+        return Err(LoadError::Download(format!("invalid git ref `{git_ref}`")));
+    }
+    let url = format!("https://api.github.com/repos/{REPO}/commits/{git_ref}");
+    let mut request = agent()
+        .get(&url)
+        .header("Accept", "application/vnd.github.sha")
+        .header("User-Agent", "dhayavar-handbook-xtask");
+    if let Ok(token) = std::env::var("GITHUB_TOKEN") {
+        if !token.is_empty() {
+            request = request.header("Authorization", &format!("Bearer {token}"));
+        }
+    }
+    let mut response = request.call().map_err(|e| LoadError::Download(format!("{url}: {e}")))?;
+    let body = response
+        .body_mut()
+        .with_config()
+        .limit(1024)
+        .read_to_string()
+        .map_err(|e| LoadError::Download(format!("{url}: {e}")))?;
+    parse_commit(&body).ok_or_else(|| LoadError::Download(format!("{url}: not a commit hash: {body:?}")))
+}
+
+/// A full 40-digit lowercase hex commit hash, trimmed.
+pub fn parse_commit(text: &str) -> Option<String> {
+    let t = text.trim();
+    (t.len() == 40 && t.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))).then(|| t.to_string())
+}
+
+/// HTTP agent with timeouts and native TLS.
+fn agent() -> ureq::Agent {
     let config = ureq::Agent::config_builder()
         .timeout_connect(Some(Duration::from_secs(15)))
         .timeout_global(Some(Duration::from_secs(300)))
@@ -191,13 +237,7 @@ pub fn fetch_game(dest: &Path, git_ref: Option<&str>) -> Result<(), LoadError> {
                 .build(),
         )
         .build();
-    let agent: ureq::Agent = config.into();
-    let mut response = agent
-        .get(&url)
-        .call()
-        .map_err(|e| LoadError::Download(format!("{url}: {e}")))?;
-    let gz = flate2::read::GzDecoder::new(response.body_mut().as_reader());
-    extract_res(gz, dest)
+    config.into()
 }
 
 /// Extracts the wanted `res` subtrees of a repo tarball (whose entries all

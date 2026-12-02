@@ -4,3 +4,12 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish = false
+
+[dependencies]
+dhayavar-data-build = { path = "../crates/data-build" }
+dhayavar-model = { path = "../crates/model" }
+flate2 = "1"
+serde_json = "1"
+
+[dev-dependencies]
+tempfile = "3"

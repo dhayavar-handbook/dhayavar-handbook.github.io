@@ -205,7 +205,9 @@ impl Grid {
     }
 }
 
-fn drawable_dir(game_dir: &Path) -> PathBuf {
+/// The `drawable` directory of a game checkout (`AndorsTrail/res/drawable`
+/// or `res/drawable`).
+pub fn drawable_dir(game_dir: &Path) -> PathBuf {
     let nested = game_dir.join("AndorsTrail/res/drawable");
     if nested.is_dir() {
         nested

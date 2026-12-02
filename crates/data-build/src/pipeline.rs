@@ -7,7 +7,7 @@
 use crate::raw::RawGame;
 use crate::warnings::Warning;
 use crate::{atlas, blob, link, maps, quests, search};
-use dhayavar_model::{ActorIdx, Dataset, Manifest, MapDetails, TextBlob};
+use dhayavar_model::{ActorIdx, Dataset, Manifest, ManifestFile, MapDetails, TextBlob};
 use std::io;
 use std::ops::{Deref, DerefMut};
 use std::path::Path;
@@ -62,12 +62,22 @@ pub fn build_dataset(raw: RawGame) -> (Built, Vec<Warning>) {
 /// Writes the site data for a built dataset into `out`: packs the icons
 /// referenced by the dataset into the atlas (from the game's `drawable`
 /// sheets under `game_dir`), records the cells in `Dataset::icons`, then
-/// writes the blobs and `manifest.json`. Missing icons are warnings; only
-/// failing to write `out` is an error.
+/// writes the blobs and `manifest.json`, which also lists the atlas (as
+/// [`blob::ATLAS_NAME`]) so [`blob::check_budget`] counts it. Missing icons
+/// are warnings; only failing to write `out` is an error.
 pub fn write_site_data(built: &mut Built, game_dir: &Path, out: &Path) -> io::Result<(Manifest, Vec<Warning>)> {
     let icons = atlas::referenced_icons(&built.core);
     let (map, warnings) = atlas::build(game_dir, out, &icons)?;
     map.fill(&mut built.core);
-    let manifest = blob::write(built, out)?;
+    let mut manifest = blob::write(built, out)?;
+    if !map.file.is_empty() {
+        manifest.files.push(ManifestFile {
+            name: blob::ATLAS_NAME.to_string(),
+            name_hashed: map.file.clone(),
+            bytes_gz: map.bytes,
+            bytes_raw: map.bytes,
+        });
+        blob::write_manifest(out, &manifest)?;
+    }
     Ok((manifest, warnings))
 }

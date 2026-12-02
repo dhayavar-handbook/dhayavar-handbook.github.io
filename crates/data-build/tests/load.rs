@@ -144,3 +144,22 @@ fn loads_real_game_data() {
     }
     assert!(!raw.items.is_empty() && !raw.monsters.is_empty() && !raw.maps.is_empty());
 }
+
+#[test]
+fn commit_hashes_are_validated() {
+    use dhayavar_data_build::load::parse_commit;
+    let sha = "0123456789abcdef0123456789abcdef01234567";
+    assert_eq!(parse_commit(&format!("{sha}\n")).as_deref(), Some(sha));
+    assert_eq!(parse_commit("0123"), None);
+    assert_eq!(parse_commit(&sha.to_uppercase()), None);
+    assert_eq!(parse_commit("{\"message\":\"Not Found\"}"), None);
+}
+
+/// Hits the network.
+#[test]
+#[ignore = "asks the GitHub API"]
+fn resolve_commit_returns_the_head_of_master() {
+    let sha = dhayavar_data_build::load::resolve_commit(None).expect("resolves");
+    assert_eq!(sha.len(), 40);
+    assert!(dhayavar_data_build::load::resolve_commit(Some("no such branch")).is_err());
+}

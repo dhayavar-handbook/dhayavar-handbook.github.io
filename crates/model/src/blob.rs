@@ -123,13 +123,14 @@ pub fn decode<T: DeserializeOwned>(kind: BlobKind, bytes: &[u8]) -> Result<T, Bl
 /// One file of the site data, as listed in `manifest.json`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ManifestFile {
-    /// Logical name: `core`, `maps` or `text`.
+    /// Logical name: `core`, `maps`, `text` or `atlas`.
     pub name: String,
     /// File name with content hash, e.g. `core.0123456789abcdef.bin.gz`.
     pub name_hashed: String,
-    /// Size as stored (gzip).
+    /// Size as transferred: the gzip file for blobs; images (the atlas) are
+    /// already compressed and stored as is, so this is their file size.
     pub bytes_gz: u64,
-    /// Size of the encoded blob before compression.
+    /// Size before compression (equal to `bytes_gz` for images).
     pub bytes_raw: u64,
 }
 
@@ -141,6 +142,10 @@ pub struct Manifest {
     /// Dataset version (`Dataset::version`).
     pub version: String,
     pub files: Vec<ManifestFile>,
+    /// Commit of the game repository the data was built from, when known
+    /// (recorded by `cargo xtask data`, so builds are traceable).
+    #[serde(default)]
+    pub game_commit: Option<String>,
 }
 
 impl Manifest {

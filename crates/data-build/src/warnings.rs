@@ -71,7 +71,17 @@ pub enum Warning {
     #[error("icon `{icon}` left out of the atlas: {reason}")]
     UnknownIcon { icon: String, reason: String },
 
-    /// The first visit (core blob plus WASM, gzipped) is over the spec's budget.
-    #[error("first visit is {} bytes gzipped (core {core_gz} + wasm {wasm_gz}), over the {budget} byte budget", core_gz + wasm_gz)]
-    OverBudget { core_gz: u64, wasm_gz: u64, budget: u64 },
+    /// Part of a map could not be drawn (missing or unreadable tilesheet,
+    /// tile id outside every tileset or past the end of its sheet). Those
+    /// tiles are left transparent; the rest of the map is rendered.
+    #[error("map `{map}`: {message}")]
+    MapRender { map: String, message: String },
+
+    /// The first visit (core blob, icon atlas and WASM as transferred) is
+    /// over the spec's budget.
+    #[error(
+        "first visit is {} bytes (core {core_gz} + atlas {atlas} + wasm {wasm_gz}, compressed), over the {budget} byte budget",
+        core_gz + atlas + wasm_gz
+    )]
+    OverBudget { core_gz: u64, atlas: u64, wasm_gz: u64, budget: u64 },
 }

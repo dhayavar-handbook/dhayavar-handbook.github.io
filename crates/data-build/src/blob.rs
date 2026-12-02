@@ -75,17 +75,31 @@ pub fn write(built: &Built, out: &Path) -> io::Result<Manifest> {
             bytes_raw: raw.len() as u64,
         });
     }
-    let manifest = Manifest { format: FORMAT_VERSION, version: built.core.version.clone(), files };
-    let json = serde_json::to_string_pretty(&manifest).map_err(io::Error::other)?;
-    fs::write(out.join(MANIFEST_NAME), json)?;
+    let manifest = Manifest { format: FORMAT_VERSION, version: built.core.version.clone(), files, game_commit: None };
+    write_manifest(out, &manifest)?;
     Ok(manifest)
 }
 
-/// A warning when the first visit (the core blob plus `wasm_gz` bytes of
-/// gzipped WASM; pass 0 when unknown) exceeds [`FIRST_VISIT_BUDGET_GZ`].
-/// Never fails the build.
+/// Writes `manifest` as [`MANIFEST_NAME`] into `out` (pretty JSON).
+pub fn write_manifest(out: &Path, manifest: &Manifest) -> io::Result<()> {
+    let json = serde_json::to_string_pretty(manifest).map_err(io::Error::other)?;
+    fs::write(out.join(MANIFEST_NAME), json)
+}
+
+/// Logical name of the icon atlas in the manifest.
+pub const ATLAS_NAME: &str = "atlas";
+
+/// A warning when the first visit exceeds [`FIRST_VISIT_BUDGET_GZ`]: the
+/// core blob and the icon atlas as listed in `manifest`, plus `wasm_gz`
+/// bytes of compressed WASM (pass 0 when unknown). Never fails the build.
 pub fn check_budget(manifest: &Manifest, wasm_gz: u64) -> Option<Warning> {
     let core = manifest.file(BlobKind::Core.name()).map_or(0, |f| f.bytes_gz);
-    let total = core + wasm_gz;
-    (total > FIRST_VISIT_BUDGET_GZ).then_some(Warning::OverBudget { core_gz: core, wasm_gz, budget: FIRST_VISIT_BUDGET_GZ })
+    let atlas = manifest.file(ATLAS_NAME).map_or(0, |f| f.bytes_gz);
+    let total = core + atlas + wasm_gz;
+    (total > FIRST_VISIT_BUDGET_GZ).then_some(Warning::OverBudget {
+        core_gz: core,
+        atlas,
+        wasm_gz,
+        budget: FIRST_VISIT_BUDGET_GZ,
+    })
 }

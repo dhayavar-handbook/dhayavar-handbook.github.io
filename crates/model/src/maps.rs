@@ -123,6 +123,28 @@ pub struct MapExit {
     pub target: Option<MapIdx>,
 }
 
+/// One pre-rendered map image, as listed in `maps/maps.json`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MapImage {
+    /// File name in the maps directory, content-hashed: `<map id>.<hash>.<ext>`.
+    pub file: String,
+    /// Small preview (at most 160 pixels wide): `<map id>.<hash>.thumb.<ext>`.
+    pub thumb: String,
+    /// Size of `file` in pixels (one tile is usually 32x32 pixels).
+    pub width: u32,
+    pub height: u32,
+}
+
+/// `maps/maps.json`: the rendered image of every map, by map id. Read by the
+/// map pages and the prerenderer.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MapImages {
+    /// Commit of the game repository the images were rendered from, when known.
+    #[serde(default)]
+    pub game_commit: Option<String>,
+    pub maps: std::collections::BTreeMap<String, MapImage>,
+}
+
 /// Objects of one map for the local map page, parallel to `Dataset::maps`.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct MapDetail {
