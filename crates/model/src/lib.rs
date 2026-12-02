@@ -1,4 +1,22 @@
-//! Scaffold crate; real content arrives in later tasks.
+//! Shared data model for the Dhayavar Handbook: built by `data-build`, read by the app.
+
+pub mod actors;
+pub mod conditions;
+pub mod dataset;
+pub mod ids;
+pub mod items;
+pub mod maps;
+pub mod quests;
+pub mod search;
+
+pub use actors::*;
+pub use conditions::*;
+pub use dataset::Dataset;
+pub use ids::*;
+pub use items::*;
+pub use maps::*;
+pub use quests::*;
+pub use search::*;
 
 /// Crate version, taken from Cargo metadata.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
