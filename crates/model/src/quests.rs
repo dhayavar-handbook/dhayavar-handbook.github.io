@@ -74,6 +74,7 @@ pub struct Quest {
     pub show_in_log: bool,
     pub stages: Vec<QuestStage>,
     pub graph: QuestGraph,
-    /// The actor whose conversation sets the first stage.
+    /// The actor whose conversation sets the first stage; the lowest
+    /// `ActorIdx` when several do.
     pub starts_with: Option<ActorIdx>,
 }

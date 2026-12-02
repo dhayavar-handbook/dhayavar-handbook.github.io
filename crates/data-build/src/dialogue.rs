@@ -15,6 +15,9 @@
 //!   combat stats that fights: one without a conversation, or whose own
 //!   conversation reaches a fight with itself speaking. Spawned actors without
 //!   stats (friendly guards, an NPC moving elsewhere) are not linked.
+//!
+//! Both rules (counting a `switchToNPC` speaker, and only fighting spawned
+//! monsters) were accepted in the task 5 review.
 
 use crate::conversation::Conversations;
 use crate::quests::index_by_id;

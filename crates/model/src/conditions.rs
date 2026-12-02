@@ -109,7 +109,9 @@ pub enum Applier {
     /// An `actorCondition` reward of a conversation phrase (trigger
     /// [`Trigger::Dialogue`], aim [`Aim::Target`]: the player). `actor` is
     /// an actor whose conversation reaches the phrase; `None` for phrases
-    /// only map scripts reach.
+    /// only map scripts reach. An `actorConditionImmunity` reward is stored
+    /// in `cured_by` with the remove-all magnitude and the immunity's
+    /// duration.
     Dialogue {
         actor: Option<ActorIdx>,
         phrase: String,

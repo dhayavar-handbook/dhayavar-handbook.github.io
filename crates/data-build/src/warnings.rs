@@ -58,4 +58,10 @@ pub enum Warning {
     /// that actor has no combat stats, so there is no monster entry to link.
     #[error("actor `{actor}` fights at phrase `{phrase}` but has no combat stats")]
     HostileWithoutStats { actor: String, phrase: String },
+
+    /// The backward walk from the phrase setting a stage stopped after
+    /// `quests::MAX_CHAIN` phrases with ways still open: edges or needs
+    /// further back may be missing.
+    #[error("walk back from phrase `{phrase}` (quest `{quest}` stage {progress}) cut at the chain limit")]
+    StageWalkCut { quest: String, progress: i64, phrase: String },
 }

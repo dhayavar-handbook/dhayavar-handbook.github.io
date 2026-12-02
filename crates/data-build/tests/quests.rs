@@ -459,6 +459,52 @@ fn negated_requirement_on_the_way_rules_out_an_earlier_stage() {
     assert_eq!(edges(quest(&ds, "q").1), BTreeSet::from([(30, 20)]));
 }
 
+/// Two ways from a hub to the same reward: one rules the hub's stage out,
+/// the other does not. The edge must not depend on the order of the replies.
+#[test]
+fn second_way_into_a_phrase_with_fewer_ruled_out_stages_is_examined() {
+    let hub = |not_first: bool| {
+        let ruled = json!({ "text": "Not yet?", "nextPhraseID": "site",
+            "requires": [{ "requireType": "questProgress", "requireID": "q", "value": 10, "negate": true }] });
+        let free = json!({ "text": "Go on.", "nextPhraseID": "site" });
+        let replies = if not_first { json!([ruled, free]) } else { json!([free, ruled]) };
+        json!([
+            { "id": "hub", "message": "Hi.", "replies": replies,
+              "rewards": [{ "rewardType": "questProgress", "rewardID": "q", "value": 10 }] },
+            { "id": "site", "message": "Done.", "rewards": [{ "rewardType": "questProgress", "rewardID": "q", "value": 20 }] }
+        ])
+    };
+    let quests = json!([{ "id": "q", "name": "Q", "showInLog": 1, "stages": stages(&[(10, false), (20, false)]) }]);
+    for not_first in [true, false] {
+        let (ds, _) = build_dataset(game(json!([]), hub(not_first), quests.clone(), vec![]));
+        assert_eq!(edges(quest(&ds, "q").1), BTreeSet::from([(10, 20)]), "negated reply first: {not_first}");
+    }
+}
+
+/// A selector never takes replies after one without requirements, so their
+/// quest requirements do not involve the actor in the quest.
+#[test]
+fn actor_quests_ignore_replies_a_selector_never_takes() {
+    let monsters = json!([{ "id": "guard", "name": "Guard", "phraseID": "guard" }]);
+    let phrases = json!([
+        { "id": "guard", "replies": [
+            { "text": "", "nextPhraseID": "guard_a",
+              "requires": [{ "requireType": "questProgress", "requireID": "a", "value": 10 }] },
+            { "text": "", "nextPhraseID": "guard_plain" },
+            { "text": "", "nextPhraseID": "guard_b",
+              "requires": [{ "requireType": "questProgress", "requireID": "b", "value": 10 }] } ] },
+        { "id": "guard_a", "message": "A." },
+        { "id": "guard_plain", "message": "Move on." },
+        { "id": "guard_b", "message": "B." }
+    ]);
+    let quests = json!([
+        { "id": "a", "name": "A", "showInLog": 1, "stages": stages(&[(10, false)]) },
+        { "id": "b", "name": "B", "showInLog": 1, "stages": stages(&[(10, false)]) }
+    ]);
+    let (ds, _) = build_dataset(game(monsters, phrases, quests, vec![]));
+    assert_eq!(ds.actors[actor(&ds, "guard").index()].quests, [quest(&ds, "a").0]);
+}
+
 /// Lodar stands on his map, so a conversation with him can start at his
 /// greeting. Topics reached from the greeting without a requirement have no
 /// prerequisite, even though the greeting is also reached again after
@@ -668,6 +714,18 @@ fn conversation_stage_on_real_data() {
     for (q, p) in &missing {
         println!("  no prerequisite: {q}:{p}");
     }
+    let exempt: usize = shown
+        .iter()
+        .map(|q| {
+            let targets: BTreeSet<u32> = q.graph.edges.iter().map(|e| e.1).collect();
+            (1..q.graph.nodes.len())
+                .filter(|&n| !targets.contains(&(n as u32)))
+                .filter(|&n| q.graph.nodes[n].needs.iter().any(|x| matches!(x, Need::Quest { .. })))
+                .count()
+        })
+        .sum();
+    let cut = warnings.iter().filter(|w| matches!(w, Warning::StageWalkCut { .. })).count();
+    println!("exempt via Need::Quest: {exempt}; walks cut at MAX_CHAIN: {cut}");
     assert!(missing.len() < 330, "{} stages without prerequisite", missing.len());
 
     let hostile_self =

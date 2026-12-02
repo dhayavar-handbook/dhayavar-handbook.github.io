@@ -56,7 +56,8 @@ use crate::warnings::Warning;
 use dhayavar_model::*;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-/// Longest chain of phrases walked back from a stage reward.
+/// Longest chain of phrases walked back from a stage reward (accepted in the
+/// task 5 review). Walks cut here are reported as [`Warning::StageWalkCut`].
 pub const MAX_CHAIN: usize = 40;
 
 /// How many phrases away an item reward looks for the quest it belongs to.
@@ -311,7 +312,14 @@ fn walk_stage_rewards(flow: &Flow, lk: &Lookups, warnings: &mut Vec<Warning>) ->
             };
             let key = (quest, stage);
             push_unique(found.setters.entry(key).or_default(), site);
-            let (preds, needs) = walker.walk_back(flow, lk, site, quest_id, stage);
+            let (preds, needs, cut) = walker.walk_back(flow, lk, site, quest_id, stage);
+            if cut {
+                warnings.push(Warning::StageWalkCut {
+                    quest: quest_id.to_string(),
+                    progress: stage,
+                    phrase: phrase.id.clone(),
+                });
+            }
             found.preds.entry(quest).or_default().entry(stage).or_default().extend(preds);
             if let Some(needs) = needs {
                 intersect(found.needs.entry(key).or_default(), needs);
@@ -324,8 +332,10 @@ fn walk_stage_rewards(flow: &Flow, lk: &Lookups, warnings: &mut Vec<Warning>) ->
 /// Scratch space of the backward walks, reused between walks.
 struct Walker {
     walk: usize,
-    /// `seen[p] == walk`: phrase `p` was reached in the current walk.
+    /// `seen[p] == walk`: phrase `p` was reached in the current walk, and
+    /// `ruled[p]` holds the sets of ruled-out stages it was examined with.
     seen: Vec<usize>,
+    ruled: Vec<Vec<Vec<i64>>>,
 }
 
 /// A way into a phrase examined by a backward walk.
@@ -339,12 +349,30 @@ enum Step {
 
 impl Walker {
     fn new(n: usize) -> Self {
-        Walker { walk: 0, seen: vec![0; n] }
+        Walker { walk: 0, seen: vec![0; n], ruled: vec![Vec::new(); n] }
+    }
+
+    /// Records that phrase `p` is examined with `ruled` (sorted) ruled out.
+    /// False if it already was with a subset of `ruled`: that visit saw at
+    /// least as much, so this one would add nothing. A phrase reached again
+    /// with fewer stages ruled out is examined again, so the result does not
+    /// depend on which way reached it first.
+    fn visit(&mut self, p: usize, ruled: &[i64]) -> bool {
+        if self.seen[p] != self.walk {
+            self.seen[p] = self.walk;
+            self.ruled[p].clear();
+        }
+        if self.ruled[p].iter().any(|old| old.iter().all(|v| ruled.contains(v))) {
+            return false;
+        }
+        self.ruled[p].push(ruled.to_vec());
+        true
     }
 
     /// The backward walk from one stage reward (see the module docs): the
-    /// stage values found before it and the needs met on every way to it
-    /// (`None` if no way ends within [`MAX_CHAIN`] phrases).
+    /// stage values found before it, the needs met on every way to it (`None`
+    /// if no way ends within [`MAX_CHAIN`] phrases), and whether the walk
+    /// was cut at [`MAX_CHAIN`] with ways still open.
     fn walk_back(
         &mut self,
         flow: &Flow,
@@ -352,7 +380,7 @@ impl Walker {
         site: usize,
         quest: &str,
         stage: i64,
-    ) -> (BTreeSet<i64>, Option<Vec<Need>>) {
+    ) -> (BTreeSet<i64>, Option<Vec<Need>>, bool) {
         let same_quest = |reqs: &[Req]| -> Vec<i64> {
             reqs.iter().filter_map(|r| r.quest_stage()).filter(|(q, _)| *q == quest).map(|(_, v)| v).collect()
         };
@@ -365,8 +393,7 @@ impl Walker {
         let mut starts: BTreeSet<usize> = BTreeSet::new();
 
         self.walk += 1;
-        let walk = self.walk;
-        self.seen[site] = walk;
+        self.visit(site, &[]);
         // Each entry: a phrase on a way to the reward, and the stages of the
         // quest the player must not have between there and the reward.
         let mut frontier: Vec<(usize, Vec<i64>)> = vec![(site, Vec::new())];
@@ -407,13 +434,14 @@ impl Walker {
                         preds.extend(required);
                         Step::End
                     } else if let Some(from) = e.from {
-                        if self.seen[from] != walk {
-                            self.seen[from] = walk;
-                            let mut ruled = ruled.clone();
-                            ruled.extend(ruled_out(&e.requires));
-                            // A stage removed back there may be missing afterwards without contradiction.
-                            let removed = removed_stages(flow.cx.phrases[from], quest);
-                            ruled.retain(|v| !removed.contains(v));
+                        let mut ruled = ruled.clone();
+                        ruled.extend(ruled_out(&e.requires));
+                        // A stage removed back there may be missing afterwards without contradiction.
+                        let removed = removed_stages(flow.cx.phrases[from], quest);
+                        ruled.retain(|v| !removed.contains(v));
+                        ruled.sort_unstable();
+                        ruled.dedup();
+                        if self.visit(from, &ruled) {
                             next.push((from, ruled));
                         }
                         Step::On(from)
@@ -425,6 +453,7 @@ impl Walker {
             }
             frontier = next;
         }
+        let cut = !frontier.is_empty();
         preds.remove(&stage);
 
         // A need is met on every way if no way ends without it.
@@ -459,10 +488,10 @@ impl Walker {
             false
         };
         if !ends_without(None) {
-            return (preds, None);
+            return (preds, None, cut);
         }
         let needs = candidates.into_iter().filter(|n| !ends_without(Some(n))).collect();
-        (preds, Some(needs))
+        (preds, Some(needs), cut)
     }
 }
 
@@ -541,6 +570,10 @@ fn declared_preds(stage: i64, preds: &BTreeMap<i64, BTreeSet<i64>>, node_of: &Ha
     out
 }
 
+/// Warns for stages of log-shown quests without an incoming edge. The first
+/// stage is exempt, and so is a stage with a [`Need::Quest`]: a stage of
+/// another quest gates it, which is a recovered prerequisite even though it
+/// is not an edge of this graph (ruling of the task 5 review).
 fn warn_stages_without_prerequisite(ds: &Dataset, warnings: &mut Vec<Warning>) {
     for quest in ds.quests.iter().filter(|q| q.show_in_log) {
         let g = &quest.graph;
@@ -564,7 +597,7 @@ fn actor_quests(cx: &Conversations, lk: &Lookups, ds: &Dataset) -> Vec<Vec<Quest
             for &p in reach {
                 let phrase = cx.phrases[p];
                 let required =
-                    phrase.replies.iter().flat_map(|r| &r.requires).filter_map(|r| Req::new(r).quest_stage());
+                    cx.live_replies(p).iter().flat_map(|r| &r.requires).filter_map(|r| Req::new(r).quest_stage());
                 for (q, _) in stage_rewards(phrase).chain(required) {
                     if let Some(&q) = lk.quests.get(q).filter(|q| ds.quests[q.index()].show_in_log) {
                         out.insert(q);
