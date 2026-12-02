@@ -16,6 +16,8 @@ thiserror = "2"
 # (Linux CI therefore needs libssl-dev and pkg-config.)
 ureq = { version = "3", default-features = false, features = ["native-tls"] }
 flate2 = "1"
+base64 = "0.22"
+toml = "0.8"
 tar = "0.4"
 
 [dev-dependencies]

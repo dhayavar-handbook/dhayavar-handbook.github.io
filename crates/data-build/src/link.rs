@@ -25,15 +25,15 @@ const GOLD: &str = "gold";
 /// dropped (as in the old site). The loader's per-id [`Warning::DuplicateId`]s
 /// are kept, except phrase duplicates, which collapse into one
 /// [`Warning::DuplicatePhrases`].
-pub fn link(raw: RawGame) -> (Dataset, Vec<Warning>) {
-    let mut warnings = collapse_phrase_duplicates(raw.warnings);
+pub fn link(raw: &RawGame) -> (Dataset, Vec<Warning>) {
+    let mut warnings = collapse_phrase_duplicates(raw.warnings.clone());
 
-    let categories = last_wins(raw.item_categories);
-    let conditions = last_wins(raw.actor_conditions);
-    let items = last_wins(raw.items);
-    let monsters = last_wins(raw.monsters);
-    let droplists = last_wins(raw.droplists);
-    let quests = last_wins(raw.quests);
+    let categories = last_wins(&raw.item_categories);
+    let conditions = last_wins(&raw.actor_conditions);
+    let items = last_wins(&raw.items);
+    let monsters = last_wins(&raw.monsters);
+    let droplists = last_wins(&raw.droplists);
+    let quests = last_wins(&raw.quests);
 
     let mut cx = Linker {
         categories: categories.iter().map(|c| c.id.as_str()).collect(),
@@ -67,9 +67,9 @@ fn collapse_phrase_duplicates(warnings: Vec<Warning>) -> Vec<Warning> {
 }
 
 /// Keeps, for each id, only the last record in load order (at its position).
-fn last_wins<T: Sourced>(records: Vec<T>) -> Vec<T> {
-    let last: HashMap<String, usize> = records.iter().enumerate().map(|(i, r)| (r.id().to_string(), i)).collect();
-    records.into_iter().enumerate().filter(|(i, r)| last[r.id()] == *i).map(|(_, r)| r).collect()
+fn last_wins<T: Sourced + Clone>(records: &[T]) -> Vec<T> {
+    let last: HashMap<&str, usize> = records.iter().enumerate().map(|(i, r)| (r.id(), i)).collect();
+    records.iter().enumerate().filter(|(i, r)| last[r.id()] == *i).map(|(_, r)| r.clone()).collect()
 }
 
 fn index_of<T: Sourced, I>(records: &[T], make: impl Fn(u32) -> I) -> HashMap<&str, I> {

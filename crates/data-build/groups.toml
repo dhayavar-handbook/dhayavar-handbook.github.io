@@ -1,0 +1,72 @@
+# How world-map segments (ids from worldmap.xml) are grouped in the
+# "Separate maps" panel. Source: design spec, item 7 (Maps).
+# Any segment not listed here goes to "Other areas" and the build warns.
+
+# Shown first, as its own entry.
+overworld = "world1"
+
+# Single areas, shown as a flat list sorted by name. (Top-level keys must come
+# before the first [[family]] table.)
+areas = [
+  "bpcave", "laeroth_caves", "laeroth_prison", "basiliskcave", "arulircave",
+  "crackshot_hideout", "lakecave", "waterwayacave", "gargoylecave", "lodar5cave",
+  "lodarcave", "mountaincave", "pwcave", "snakecave", "waytobrimhavencave",
+  "omi2_bwmhole", "haunted_underground", "flagstone", "gamjee_well", "fungi_panic",
+]
+
+# Families: several levels shown as tabs, in this order.
+# Elm Mine and Lost Mine are separate families on purpose (owner request).
+[[family]]
+name = "Undertell"
+levels = [
+  { segment = "undertell_floor1", label = "Floor 1" },
+  { segment = "undertell_floor2", label = "Floor 2" },
+  { segment = "undertell_level3", label = "Level 3" },
+  { segment = "undertell_level4", label = "Level 4" },
+  { segment = "undertell_level5", label = "Level 5" },
+  { segment = "undertell_level7", label = "Level 7" },
+]
+
+[[family]]
+name = "Ratdom"
+levels = [
+  { segment = "ratdom_cave", label = "Cave" },
+  { segment = "ratdom_level_4", label = "Level 4" },
+  { segment = "ratdom_level_5", label = "Level 5" },
+  { segment = "ratdom_level_6", label = "Level 6" },
+]
+
+[[family]]
+name = "Elm Mine"
+levels = [
+  { segment = "elmmine", label = "Level 1" },
+  { segment = "elmmine2f", label = "Level 2" },
+  { segment = "elm4f", label = "Level 4" },
+  { segment = "elm5f", label = "Level 5" },
+]
+
+[[family]]
+name = "Lost Mine"
+levels = [
+  { segment = "lostmine1", label = "Level 1" },
+  { segment = "lostmine2", label = "Level 2" },
+  { segment = "lostmine3", label = "Level 3" },
+  { segment = "lostmine4", label = "Level 4" },
+]
+
+[[family]]
+name = "Blackwater"
+levels = [
+  { segment = "bwentry", label = "Entry" },
+  { segment = "bwentry2", label = "Entry 2" },
+  { segment = "bwsettlement", label = "Settlement" },
+  { segment = "bwcave1", label = "Cave 1" },
+  { segment = "bwcave2", label = "Cave 2" },
+]
+
+[[family]]
+name = "Island caves"
+levels = [
+  { segment = "island_caves", label = "Cave 1" },
+  { segment = "island_cave_2", label = "Cave 2" },
+]

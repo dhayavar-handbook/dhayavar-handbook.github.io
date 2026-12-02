@@ -101,7 +101,7 @@ fn droplist_idx(ds: &Dataset, id: &str) -> DroplistIdx {
 
 #[test]
 fn item_lists_every_monster_that_drops_it() {
-    let (ds, warnings) = link(world());
+    let (ds, warnings) = link(&world());
     assert!(warnings.is_empty(), "{warnings:?}");
     let (wolf, _) = actor(&ds, "wolf");
     let (boar, _) = actor(&ds, "boar");
@@ -127,7 +127,7 @@ fn item_lists_every_monster_that_drops_it() {
 
 #[test]
 fn condition_applied_by_records_trigger_target_chance_duration() {
-    let (ds, _) = link(world());
+    let (ds, _) = link(&world());
     let (dagger, _) = item(&ds, "dagger_barbed");
     let (ring, _) = item(&ds, "ring_blessing");
     let (wolf, _) = actor(&ds, "wolf");
@@ -179,7 +179,7 @@ fn clearing_entries_become_cured_by() {
         { "id": "ring_antipoison", "name": "Ring of antipoison", "category": "ring",
           "equipEffect": { "addedConditions": [ { "condition": "poison_weak", "magnitude": -99 } ] } }
     ])));
-    let (ds, warnings) = link(raw);
+    let (ds, warnings) = link(&raw);
     assert!(warnings.is_empty(), "{warnings:?}");
     let (antidote, _) = item(&ds, "pot_antidote");
     let (bandage, _) = item(&ds, "bandage");
@@ -205,7 +205,7 @@ fn clearing_entries_become_cured_by() {
 
 #[test]
 fn npc_without_droplist_has_no_shop() {
-    let (ds, _) = link(world());
+    let (ds, _) = link(&world());
     let (_, villager) = actor(&ds, "villager");
     assert_eq!(villager.kind(), ActorKind::Npc);
     assert_eq!(villager.droplist, None);
@@ -241,7 +241,7 @@ fn unresolved_droplist_id_warns_and_does_not_panic() {
           "hitEffect": { "conditionsTarget": [ { "condition": "no_such_condition", "magnitude": 1, "chance": "5" } ] } }
     ])));
 
-    let (ds, warnings) = link(raw);
+    let (ds, warnings) = link(&raw);
 
     let unresolved = |from_kind, from_id: &str, to_kind, to_id: &str| Warning::UnresolvedRef {
         from_kind,
@@ -281,7 +281,7 @@ fn later_duplicate_wins_and_earlier_is_dropped() {
     };
     raw.warnings.push(dup.clone());
 
-    let (ds, warnings) = link(raw);
+    let (ds, warnings) = link(&raw);
 
     let bones: Vec<&Item> = ds.items.iter().filter(|i| i.id == "bone").collect();
     assert_eq!(bones.len(), 1);

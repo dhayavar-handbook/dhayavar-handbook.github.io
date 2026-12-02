@@ -32,4 +32,18 @@ pub enum Warning {
     /// entry is kept with a chance of 0.
     #[error("{from_kind} `{from_id}` has unreadable chance `{chance}`")]
     InvalidChance { from_kind: &'static str, from_id: String, chance: String },
+
+    /// A map file or the world map could not be read; `map` names it. A map
+    /// that fails is left out of the dataset.
+    #[error("cannot parse {map}: {message}")]
+    MapParse { map: String, message: String },
+
+    /// A world-map segment that `groups.toml` does not list; it is shown under
+    /// "Other areas".
+    #[error("segment `{id}` is not listed in groups.toml (shown under Other areas)")]
+    UnlistedSegment { id: String },
+
+    /// A map is placed in more than one segment; the first placement is kept.
+    #[error("map `{map}` is placed in segments `{first}` and `{second}` (first kept)")]
+    MapInSeveralSegments { map: String, first: String, second: String },
 }

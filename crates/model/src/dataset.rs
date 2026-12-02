@@ -2,9 +2,9 @@
 
 use crate::actors::{Actor, Droplist};
 use crate::conditions::Condition;
-use crate::ids::IconId;
+use crate::ids::{ActorIdx, IconId, MapIdx};
 use crate::items::{Item, ItemCategory};
-use crate::maps::{MapGroup, MapMeta, Segment};
+use crate::maps::{MapDetail, MapGroup, MapMeta, Segment};
 use crate::quests::Quest;
 use crate::search::SearchIndex;
 use serde::{Deserialize, Serialize};
@@ -21,6 +21,10 @@ pub struct Dataset {
     pub maps: Vec<MapMeta>,
     pub segments: Vec<Segment>,
     pub groups: Vec<MapGroup>,
+    /// Objects of each map, parallel to `maps` (split into a lazy blob later).
+    pub map_details: Vec<MapDetail>,
+    /// Maps that are in no world-map segment (mostly interiors).
+    pub unplaced_maps: Vec<MapIdx>,
     /// Icon name to sprite sheet cell (BTreeMap keeps the encoding deterministic).
     pub icons: BTreeMap<IconId, (u16, u16)>,
     pub search: SearchIndex,
@@ -34,6 +38,20 @@ impl Dataset {
 
     pub fn from_bytes(bytes: &[u8]) -> Result<Dataset, postcard::Error> {
         postcard::from_bytes(bytes)
+    }
+
+    /// Monsters a `spawnAll` conversation reward brings in: the actors of every
+    /// spawn zone named `area_name` on the map `map_id` (zone names are
+    /// compared exactly). Empty if the map or zone is unknown or no actor
+    /// belongs to the zone's spawn group. Sorted, without duplicates.
+    pub fn spawn_area_monsters(&self, map_id: &str, area_name: &str) -> Vec<ActorIdx> {
+        let Some(i) = self.maps.iter().position(|m| m.id == map_id) else { return Vec::new() };
+        let Some(detail) = self.map_details.get(i) else { return Vec::new() };
+        let mut out: Vec<ActorIdx> =
+            detail.spawns.iter().filter(|z| z.name == area_name).flat_map(|z| z.actors.iter().copied()).collect();
+        out.sort();
+        out.dedup();
+        out
     }
 }
 

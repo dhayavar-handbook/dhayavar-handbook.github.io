@@ -2,8 +2,12 @@
 //!
 //! Later stages turn [`raw::RawGame`] into the `dhayavar-model` dataset.
 
+pub mod groups;
 pub mod link;
 pub mod load;
+pub mod maps;
+pub mod tmx;
+pub mod worldmap;
 pub mod pipeline;
 pub mod raw;
 pub mod warnings;

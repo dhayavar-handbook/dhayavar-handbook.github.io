@@ -1,0 +1,277 @@
+//! Parser for the game's Tiled `.tmx` map files.
+//!
+//! Tile layers are decoded (base64, then zlib) into one `u32` global tile id
+//! per cell, row by row, with Tiled's flip bits left in the high bits. Object
+//! groups are turned into the typed objects of the model (spawn zones, signs,
+//! containers, scripts and exits); links to other records (actors, droplists,
+//! target maps) are left empty for the maps stage to fill.
+
+use base64::Engine;
+use dhayavar_model::{Container, MapExit, MapRect, Script, Sign, SpawnZone};
+use flate2::read::ZlibDecoder;
+use roxmltree::Node;
+use std::io::Read;
+use thiserror::Error;
+
+#[derive(Debug, Error)]
+pub enum TmxError {
+    #[error("invalid XML: {0}")]
+    Xml(#[from] roxmltree::Error),
+    #[error("root element is `{0}`, expected `map`")]
+    NotAMap(String),
+    #[error("missing or invalid attribute `{attr}` on <{element}>")]
+    Attribute { element: &'static str, attr: &'static str },
+    #[error("layer `{layer}`: {message}")]
+    Layer { layer: String, message: String },
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Tileset {
+    pub name: String,
+    pub first_gid: u32,
+    pub tile_width: u32,
+    pub tile_height: u32,
+    /// Image path as written (relative to the map file).
+    pub image: String,
+    pub image_width: u32,
+    pub image_height: u32,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Layer {
+    pub name: String,
+    pub visible: bool,
+    /// `width * height` global tile ids, row by row; 0 is empty.
+    pub data: Vec<u32>,
+}
+
+/// A parsed map. Tile data lives here only; the `Dataset` keeps objects.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TmxMap {
+    pub width: u32,
+    pub height: u32,
+    pub tile_width: u32,
+    pub tile_height: u32,
+    pub tilesets: Vec<Tileset>,
+    pub layers: Vec<Layer>,
+    pub spawns: Vec<SpawnZone>,
+    pub signs: Vec<Sign>,
+    pub containers: Vec<Container>,
+    pub scripts: Vec<Script>,
+    pub exits: Vec<MapExit>,
+}
+
+fn num(node: Node, attr: &'static str, element: &'static str) -> Result<u32, TmxError> {
+    node.attribute(attr).and_then(|v| v.trim().parse().ok()).ok_or(TmxError::Attribute { element, attr })
+}
+
+/// Parses a `.tmx` file. Unknown object types and elements are ignored.
+pub fn parse(xml: &str) -> Result<TmxMap, TmxError> {
+    let opts = roxmltree::ParsingOptions { allow_dtd: true, ..Default::default() };
+    let doc = roxmltree::Document::parse_with_options(xml, opts)?;
+    let root = doc.root_element();
+    if root.tag_name().name() != "map" {
+        return Err(TmxError::NotAMap(root.tag_name().name().to_string()));
+    }
+    let mut map = TmxMap {
+        width: num(root, "width", "map")?,
+        height: num(root, "height", "map")?,
+        tile_width: num(root, "tilewidth", "map")?,
+        tile_height: num(root, "tileheight", "map")?,
+        tilesets: Vec::new(),
+        layers: Vec::new(),
+        spawns: Vec::new(),
+        signs: Vec::new(),
+        containers: Vec::new(),
+        scripts: Vec::new(),
+        exits: Vec::new(),
+    };
+    for e in root.children().filter(Node::is_element) {
+        match e.tag_name().name() {
+            "tileset" => map.tilesets.push(tileset(e)?),
+            "layer" => {
+                let l = layer(e, &map)?;
+                map.layers.push(l);
+            }
+            "objectgroup" => {
+                for o in e.children().filter(|n| n.has_tag_name("object")) {
+                    object(o, &mut map)?;
+                }
+            }
+            _ => {}
+        }
+    }
+    Ok(map)
+}
+
+fn tileset(e: Node) -> Result<Tileset, TmxError> {
+    let image = e
+        .children()
+        .find(|n| n.has_tag_name("image"))
+        .ok_or(TmxError::Attribute { element: "tileset", attr: "image" })?;
+    Ok(Tileset {
+        name: e.attribute("name").unwrap_or_default().to_string(),
+        first_gid: num(e, "firstgid", "tileset")?,
+        tile_width: num(e, "tilewidth", "tileset")?,
+        tile_height: num(e, "tileheight", "tileset")?,
+        image: image.attribute("source").unwrap_or_default().to_string(),
+        image_width: num(image, "width", "image")?,
+        image_height: num(image, "height", "image")?,
+    })
+}
+
+fn layer(e: Node, map: &TmxMap) -> Result<Layer, TmxError> {
+    let name = e.attribute("name").unwrap_or_default().to_string();
+    let fail = |message: String| TmxError::Layer { layer: name.clone(), message };
+    let data = e.children().find(|n| n.has_tag_name("data")).ok_or_else(|| fail("no <data>".into()))?;
+    if data.attribute("encoding") != Some("base64") || data.attribute("compression") != Some("zlib") {
+        return Err(fail("only base64 + zlib layer data is supported".into()));
+    }
+    let text: String = data.text().unwrap_or_default().chars().filter(|c| !c.is_whitespace()).collect();
+    let packed =
+        base64::engine::general_purpose::STANDARD.decode(text).map_err(|e| fail(format!("bad base64: {e}")))?;
+    let mut bytes = Vec::new();
+    ZlibDecoder::new(packed.as_slice()).read_to_end(&mut bytes).map_err(|e| fail(format!("bad zlib data: {e}")))?;
+    let expected = map.width as usize * map.height as usize;
+    if bytes.len() != expected * 4 {
+        return Err(fail(format!("{} bytes of tile data, expected {}", bytes.len(), expected * 4)));
+    }
+    let data = bytes.chunks_exact(4).map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect();
+    Ok(Layer { visible: e.attribute("visible") != Some("0"), name, data })
+}
+
+fn property<'a>(o: Node<'a, '_>, name: &str) -> Option<&'a str> {
+    let props = o.children().find(|n| n.has_tag_name("properties"))?;
+    props.children().filter(|n| n.has_tag_name("property")).find(|p| p.attribute("name") == Some(name))?.attribute("value")
+}
+
+fn object(o: Node, map: &mut TmxMap) -> Result<(), TmxError> {
+    let int = |a: &'static str| -> Result<i32, TmxError> {
+        o.attribute(a)
+            .and_then(|v| v.trim().parse::<f64>().ok())
+            .map(|v| v as i32)
+            .ok_or(TmxError::Attribute { element: "object", attr: a })
+    };
+    let rect = MapRect { x: int("x")?, y: int("y")?, w: int("width")?, h: int("height")? };
+    let name = o.attribute("name").unwrap_or_default().to_string();
+    let text = |p: &str| property(o, p).unwrap_or_default().to_string();
+    match o.attribute("type") {
+        Some("spawn") => {
+            let group = property(o, "spawngroup").filter(|g| !g.is_empty()).unwrap_or(&name).to_lowercase();
+            let quantity = property(o, "quantity").and_then(|q| q.trim().parse().ok()).unwrap_or(1);
+            map.spawns.push(SpawnZone { rect, name, spawn_group: group, quantity, actors: Vec::new() });
+        }
+        Some("sign") => map.signs.push(Sign { rect, name, message: String::new() }),
+        Some("container") => map.containers.push(Container { rect, name, droplist: None }),
+        Some("script") => map.scripts.push(Script { rect, name, when: text("when") }),
+        Some("mapchange") => {
+            map.exits.push(MapExit { rect, name, to_map: text("map"), place: text("place"), target: None })
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use flate2::{write::ZlibEncoder, Compression};
+    use std::io::Write;
+
+    const SMITH: &str = include_str!("../tests/fixtures/game/AndorsTrail/res/xml/laerothsmith0.tmx");
+
+    fn encode(gids: &[u32]) -> String {
+        let mut z = ZlibEncoder::new(Vec::new(), Compression::default());
+        for g in gids {
+            z.write_all(&g.to_le_bytes()).unwrap();
+        }
+        base64::engine::general_purpose::STANDARD.encode(z.finish().unwrap())
+    }
+
+    #[test]
+    fn parses_layer_data_from_fixture_tmx() {
+        let map = parse(SMITH).unwrap();
+        assert_eq!((map.width, map.height, map.tile_width, map.tile_height), (10, 9, 32, 32));
+        let names: Vec<&str> = map.layers.iter().map(|l| l.name.as_str()).collect();
+        assert_eq!(names, ["Ground", "Objects", "Above", "Walkable"]);
+        assert!(map.layers.iter().all(|l| l.data.len() == 90 && l.visible));
+        // Ground is fully painted with ids inside the declared tilesets.
+        let ground = &map.layers[0].data;
+        let last = map.tilesets.last().unwrap();
+        assert!(ground.iter().all(|&g| g != 0 && g < last.first_gid + 1000), "{ground:?}");
+        assert_eq!(map.tilesets[1].name, "map_border_1");
+        assert_eq!(map.tilesets[1].first_gid, 129);
+        assert_eq!(map.tilesets[1].image, "../drawable/map_border_1.png");
+        assert_eq!((map.tilesets[1].image_width, map.tilesets[1].image_height), (512, 256));
+    }
+
+    #[test]
+    fn decodes_exact_values_and_keeps_flip_bits() {
+        let gids = [1, 2, 0x8000_0003, 0x4000_0000 | 77];
+        let xml = format!(
+            r#"<?xml version="1.0"?><!DOCTYPE map SYSTEM "https://mapeditor.org/dtd/1.0/map.dtd">
+            <map width="2" height="2" tilewidth="32" tileheight="32">
+              <layer name="Ground" width="2" height="2"><data encoding="base64" compression="zlib">
+                {}
+              </data></layer>
+              <layer name="Top" width="2" height="2" visible="0"><data encoding="base64" compression="zlib">{}</data></layer>
+            </map>"#,
+            encode(&gids),
+            encode(&[0; 4])
+        );
+        let map = parse(&xml).unwrap();
+        assert_eq!(map.layers[0].data, gids);
+        assert!(!map.layers[1].visible);
+    }
+
+    #[test]
+    fn parses_objects_of_every_kind() {
+        let xml = r#"<map width="1" height="1" tilewidth="32" tileheight="32">
+          <objectgroup name="Mapevents">
+            <object name="south" type="mapchange" x="160" y="256" width="32" height="32"><properties>
+              <property name="map" value="island2"/><property name="place" value="north2"/></properties></object>
+            <object name="sign_a" type="sign" x="0" y="0" width="32" height="32"/>
+            <object name="loot1" type="container" x="32" y="64" width="32" height="32"/>
+            <object name="scr" type="script" x="0" y="0" width="64" height="32"><properties>
+              <property name="when" value="enter"/></properties></object>
+            <object name="rest1" type="rest" x="0" y="0" width="32" height="32"/>
+          </objectgroup>
+          <objectgroup name="Spawn">
+            <object name="Spider_1" type="spawn" x="32" y="96" width="256" height="128"><properties>
+              <property name="quantity" value="4"/><property name="spawngroup" value="Spider_Massive"/></properties></object>
+            <object name="wolf" type="spawn" x="1" y="2" width="3" height="4"/>
+          </objectgroup>
+        </map>"#;
+        let map = parse(xml).unwrap();
+        let exit = &map.exits[0];
+        assert_eq!((exit.name.as_str(), exit.to_map.as_str(), exit.place.as_str()), ("south", "island2", "north2"));
+        assert_eq!(exit.rect, MapRect { x: 160, y: 256, w: 32, h: 32 });
+        assert_eq!(map.signs[0].name, "sign_a");
+        assert_eq!(map.containers[0].name, "loot1");
+        assert_eq!(map.scripts[0].when, "enter");
+        let (a, b) = (&map.spawns[0], &map.spawns[1]);
+        assert_eq!((a.name.as_str(), a.spawn_group.as_str(), a.quantity), ("Spider_1", "spider_massive", 4));
+        assert_eq!((b.spawn_group.as_str(), b.quantity), ("wolf", 1), "group falls back to the name, quantity to 1");
+    }
+
+    #[test]
+    fn real_fixture_objects() {
+        let map = parse(SMITH).unwrap();
+        assert_eq!(map.exits.len(), 1);
+        assert_eq!(map.exits[0].to_map, "laerothisland2");
+        assert_eq!(map.spawns[0].spawn_group, "spider_massive");
+        assert_eq!(map.spawns[0].quantity, 4);
+    }
+
+    #[test]
+    fn bad_input_is_an_error_not_a_panic() {
+        assert!(matches!(parse("<nope/>"), Err(TmxError::NotAMap(_))));
+        assert!(parse("<map").is_err());
+        let bad = r#"<map width="1" height="1" tilewidth="32" tileheight="32">
+          <layer name="L" width="1" height="1"><data encoding="base64" compression="zlib">AAAA</data></layer></map>"#;
+        assert!(matches!(parse(bad), Err(TmxError::Layer { .. })));
+        let csv = r#"<map width="1" height="1" tilewidth="32" tileheight="32">
+          <layer name="L" width="1" height="1"><data encoding="csv">1</data></layer></map>"#;
+        assert!(matches!(parse(csv), Err(TmxError::Layer { .. })));
+    }
+}
