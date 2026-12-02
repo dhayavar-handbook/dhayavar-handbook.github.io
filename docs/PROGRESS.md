@@ -1,0 +1,35 @@
+# Progress
+
+Status of the Rust rewrite (plan: `docs/plans/2026-12-02-rust-frontend-rewrite.md`, spec: `docs/specs/2026-12-02-rust-frontend-rewrite-design.md`).
+
+## Done: Phase A, the data pipeline (tasks 1-9)
+
+| Task | What | Result |
+| --- | --- | --- |
+| 1 | Workspace scaffold, CI, tool pins | done |
+| 2 | `dhayavar-model` types | done |
+| 3 | Raw game-data loaders and fetch | done |
+| 4 | Linking (drops, shops, conditions) | done |
+| 6 | Maps, world-map segments, spawn join | 1,324 maps, 46 segments, 27 groups |
+| 5 | Quest graphs, hostile NPC links, dialogue conditions | 210 quests, 4,745 stage links |
+| 7 | Cost and exp formulas | match the old site on 1,013 items and 1,923 monsters |
+| 8 | Blob writer, search index, icon atlas | core 279 KB gz, maps 137 KB, text 76 KB |
+| 9 | Map renderer, `xtask` commands | all 1,324 maps in 18 s (old site: ~27 min) |
+
+Tasks 6 ran before 5 on purpose: hostile-NPC detection needs spawn data.
+
+## Next: Phase B onward (tasks 10-24)
+
+App shell (10-12), pages (13-16), calculator and optimizer (17-22), SEO and ship (23-24).
+
+## Open decisions and risks
+
+- **Map images are 640 MB** (585 MB full size, 55 MB previews) as lossless PNG; lossless WebP was 1.9-2.8x larger. Needs a decision before tasks 15 and 24 (downscale, tile, lossy, or serve from elsewhere).
+- **First visit is ~2.25 MB before any WASM**, against the ~1 MB budget. The icon atlas is 1.97 MB of it.
+- **WASM size is unmeasured**: `trunk` cannot fetch `wasm-opt` on Windows ARM64 (see README setup).
+- **311 quest stages have no inferable prerequisite** (113 set by ungated NPC conversations, 74 by map scripts, 44 never set by dialogue). The quest page shows who or what sets them.
+- Map areas outside the world-map families show a readable id as their name; hand-written names are not provided.
+- `render_segment` (composing the world map from per-map images) is deferred to task 15.
+- Licence for this repo and for the game's data and art is undecided; the repo is private. `SITE_URL` is unknown (needed for canonical URLs and the sitemap).
+
+Deferred review findings (all tasks) are collected for the final whole-branch review.
