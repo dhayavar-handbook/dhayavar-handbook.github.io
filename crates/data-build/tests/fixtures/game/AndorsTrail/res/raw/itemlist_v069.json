@@ -1,0 +1,84 @@
+[
+  {
+    "id": "rapier_lifesteal",
+    "iconID": "items_weapons:71",
+    "name": "Rapier of lifesteal",
+    "displaytype": "legendary",
+    "hasManualPrice": 1,
+    "baseMarketCost": 0,
+    "category": "rapier",
+    "equipEffect": {
+      "increaseAttackDamage": {
+        "min": 1,
+        "max": 6
+      },
+      "increaseMaxHP": 5,
+      "increaseAttackCost": 5,
+      "increaseAttackChance": 21,
+      "setNonWeaponDamageModifier": 131
+    },
+    "hitEffect": {
+      "increaseCurrentHP": {
+        "min": 0,
+        "max": 3
+      }
+    },
+    "killEffect": {
+      "increaseCurrentHP": {
+        "min": 3,
+        "max": 3
+      }
+    }
+  },
+  {
+    "id": "dagger_barbed",
+    "iconID": "items_weapons:17",
+    "name": "Barbed dagger",
+    "displaytype": "extraordinary",
+    "hasManualPrice": 1,
+    "baseMarketCost": 0,
+    "category": "dagger",
+    "equipEffect": {
+      "increaseAttackCost": 4,
+      "increaseAttackChance": 15,
+      "increaseBlockChance": 5,
+      "setNonWeaponDamageModifier": 107
+    },
+    "hitEffect": {
+      "conditionsTarget": [
+        {
+          "condition": "bleeding_wound",
+          "magnitude": 1,
+          "duration": 5,
+          "chance": "50"
+        }
+      ]
+    }
+  },
+  {
+    "id": "elytharan_redeemer",
+    "iconID": "items_weapons:70",
+    "name": "Elytharan redeemer",
+    "displaytype": "legendary",
+    "hasManualPrice": 1,
+    "baseMarketCost": 0,
+    "category": "2hsword",
+    "equipEffect": {
+      "increaseAttackDamage": {
+        "min": 3,
+        "max": 8
+      },
+      "increaseMaxAP": 2,
+      "increaseAttackCost": 5,
+      "increaseAttackChance": 25,
+      "increaseBlockChance": 5,
+      "setNonWeaponDamageModifier": 123,
+      "addedConditions": [
+        {
+          "condition": "bless",
+          "magnitude": 1
+        }
+      ]
+    }
+  }
+]

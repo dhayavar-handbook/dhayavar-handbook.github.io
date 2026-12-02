@@ -1,0 +1,23 @@
+[
+  {
+    "id": "dagger",
+    "name": "Dagger",
+    "actionType": "equip",
+    "size": "light",
+    "inventorySlot": "weapon"
+  },
+  {
+    "id": "ssword",
+    "name": "Shortsword",
+    "actionType": "equip",
+    "size": "light",
+    "inventorySlot": "weapon"
+  },
+  {
+    "id": "rapier",
+    "name": "Rapier",
+    "actionType": "equip",
+    "size": "std",
+    "inventorySlot": "weapon"
+  }
+]

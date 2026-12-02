@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?><resources>
+    <array name="loadresource_itemcategories">
+        <item>@raw/itemcategories_1</item>
+    </array>
+    <array name="loadresource_actorconditions">
+        <item>@raw/actorconditions_v069</item>
+    </array>
+    <!--a comment between arrays-->
+    <array name="loadresource_items">
+        <item>@raw/itemlist_v069</item>
+    </array>
+    <array name="loadresource_itemfilters">
+        <item>@raw/itemfilters_1</item>
+    </array>
+    <array name="loadresource_droplists">
+        <item>@raw/droplists_v069_monsters</item>
+    </array>
+    <array name="loadresource_quests">
+        <item>@raw/questlist_v069</item>
+    </array>
+    <array name="loadresource_conversationlists">
+        <item>@raw/conversationlist_agthor</item>
+    </array>
+    <array name="loadresource_monsters">
+        <item>@raw/monsterlist_v0610_monsters1</item>
+        <item>@raw/monsterlist_brimhaven</item>
+    </array>
+    <array name="loadresource_maps">
+        <item>@xml/laerothmanor2</item>
+        <item>@xml/laerothsmith0</item>
+    </array>
+</resources>

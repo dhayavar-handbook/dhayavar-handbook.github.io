@@ -1,0 +1,40 @@
+[
+  {
+    "id": "brv_employee",
+    "name": "Stebbarik",
+    "iconID": "monsters_ld1:34",
+    "moveCost": 5,
+    "monsterClass": "humanoid",
+    "spawnGroup": "brv_employee",
+    "phraseID": "brv_employee"
+  },
+  {
+    "id": "brv_employee2",
+    "name": "Stebbarik",
+    "iconID": "monsters_ld1:34",
+    "moveCost": 5,
+    "monsterClass": "humanoid",
+    "spawnGroup": "brv_employee2",
+    "phraseID": "brv_employee2"
+  },
+  {
+    "id": "young_larval_burrower",
+    "name": "Young larval burrower",
+    "iconID": "monsters_rltiles2:164",
+    "maxHP": 30,
+    "maxAP": 10,
+    "moveCost": 5,
+    "monsterClass": "insect",
+    "attackDamage": {
+      "min": 1,
+      "max": 6
+    },
+    "spawnGroup": "larva_1",
+    "droplistID": "larva_1",
+    "attackCost": 5,
+    "attackChance": 120,
+    "criticalSkill": 35,
+    "criticalMultiplier": 3,
+    "blockChance": 25
+  }
+]

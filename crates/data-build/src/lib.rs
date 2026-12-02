@@ -1,4 +1,10 @@
-//! Scaffold crate; real content arrives in later tasks.
+//! Native build tool: loads the Andor's Trail game resources into raw structs.
+//!
+//! Later stages turn [`raw::RawGame`] into the `dhayavar-model` dataset.
+
+pub mod load;
+pub mod raw;
+pub mod warnings;
 
 /// Crate version, taken from Cargo metadata.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

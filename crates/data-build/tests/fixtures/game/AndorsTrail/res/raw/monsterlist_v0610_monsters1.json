@@ -1,0 +1,63 @@
+[
+  {
+    "id": "young_larval_burrower",
+    "name": "Young larval burrower",
+    "iconID": "monsters_rltiles2:164",
+    "maxHP": 30,
+    "maxAP": 10,
+    "moveCost": 5,
+    "monsterClass": "insect",
+    "attackDamage": {
+      "min": 1,
+      "max": 6
+    },
+    "spawnGroup": "larva_1",
+    "droplistID": "larva_1",
+    "attackCost": 5,
+    "attackChance": 120,
+    "criticalSkill": 35,
+    "criticalMultiplier": 3,
+    "blockChance": 25
+  },
+  {
+    "id": "larval_burrower",
+    "name": "Larval burrower",
+    "iconID": "monsters_rltiles2:164",
+    "maxHP": 35,
+    "maxAP": 10,
+    "moveCost": 5,
+    "monsterClass": "insect",
+    "attackDamage": {
+      "min": 1,
+      "max": 6
+    },
+    "spawnGroup": "larva_2",
+    "droplistID": "larva_2",
+    "attackCost": 5,
+    "attackChance": 120,
+    "criticalSkill": 35,
+    "criticalMultiplier": 3,
+    "blockChance": 25
+  },
+  {
+    "id": "larval_boss",
+    "name": "Strong larval burrower",
+    "iconID": "monsters_rltiles2:164",
+    "maxHP": 35,
+    "maxAP": 10,
+    "moveCost": 5,
+    "unique": 1,
+    "monsterClass": "insect",
+    "attackDamage": {
+      "min": 1,
+      "max": 6
+    },
+    "spawnGroup": "larva_boss",
+    "droplistID": "larva_boss",
+    "attackCost": 5,
+    "attackChance": 120,
+    "criticalSkill": 35,
+    "criticalMultiplier": 3,
+    "blockChance": 25
+  }
+]
