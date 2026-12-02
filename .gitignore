@@ -1,3 +1,25 @@
+# build output
 target/
 dist/
 .cache/
+pkg/
+*.wasm.map
+
+# generated data and downloaded game checkouts (the real game data is fetched, never committed)
+/game-data/
+/.game/
+/data-out/
+/maps-out/
+
+# local tooling
+.env
+.env.*
+*.log
+node_modules/
+
+# editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
