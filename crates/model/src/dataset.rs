@@ -160,6 +160,7 @@ mod tests {
             description: "d".into(),
             category: "rapier".into(),
             base_price: 120,
+            is_weapon: true,
             display_type: "legendary".into(),
             has_manual_price: true,
             effects: EffectSet {

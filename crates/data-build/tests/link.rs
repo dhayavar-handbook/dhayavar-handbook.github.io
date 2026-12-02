@@ -219,12 +219,14 @@ fn npc_without_droplist_has_no_shop() {
     // A monster never has a shop, whatever it drops.
     assert!(actor(&ds, "wolf").1.shop.is_empty());
 
-    // A merchant lists its droplist items with the item's price; `sell` comes later.
+    // A merchant lists its droplist items with what the player pays and gets.
     let (_, gruil) = actor(&ds, "gruil");
     let (dagger, _) = item(&ds, "dagger_barbed");
     let (bone, _) = item(&ds, "bone");
-    let stock: Vec<(ItemIdx, u32)> = gruil.shop.iter().map(|s| (s.item, s.price)).collect();
-    assert_eq!(stock, [(dagger, 120), (bone, 3)]);
+    let stock: Vec<(ItemIdx, u32, u32)> = gruil.shop.iter().map(|s| (s.item, s.price, s.sell)).collect();
+    // The barbed dagger has a manual price of 120 (+15% / -15%); the bone's file price
+    // of 3 is ignored (no `hasManualPrice`) in favour of the formula's minimum of 1.
+    assert_eq!(stock, [(dagger, 138, 102), (bone, 1, 1)]);
 }
 
 #[test]
@@ -270,7 +272,7 @@ fn unresolved_droplist_id_warns_and_does_not_panic() {
 fn later_duplicate_wins_and_earlier_is_dropped() {
     let mut raw = world();
     let mut later: Vec<RawItem> = records("itemlist", json!([
-        { "id": "bone", "name": "Old bone", "category": "other", "baseMarketCost": 4 }
+        { "id": "bone", "name": "Old bone", "category": "other", "hasManualPrice": 1, "baseMarketCost": 4 }
     ]));
     later[0].source = "raw/itemlist_v070.json".into();
     raw.items.extend(later);
@@ -289,6 +291,43 @@ fn later_duplicate_wins_and_earlier_is_dropped() {
     // Links point at the surviving copy.
     assert_eq!(bones[0].dropped_by.len(), 2);
     assert_eq!(warnings, [dup]);
+}
+
+#[test]
+fn shop_sell_price_uses_cost_formula() {
+    let mut raw = world();
+    raw.items.extend(records::<RawItem>("itemlist", json!([
+        { "id": "seven", "name": "Seven", "category": "other", "hasManualPrice": 1, "baseMarketCost": 7 },
+        { "id": "hundred", "name": "Hundred", "category": "other", "hasManualPrice": 1, "baseMarketCost": 100 },
+        // Computed: 1325 * 2 (damage resistance) + 28 * 3 + 3 * 3^2.5 (block chance) = 2650 + 84 + 46 = 2780.
+        { "id": "shield", "name": "Shield", "category": "other",
+          "equipEffect": { "increaseDamageResistance": 2, "increaseBlockChance": 3 } }
+    ])));
+    raw.droplists.extend(records::<RawDroplist>("droplists", json!([
+        { "id": "shop_wares", "items": [
+            { "itemID": "seven", "chance": "100" }, { "itemID": "hundred", "chance": "100" },
+            { "itemID": "shield", "chance": "100" } ] }
+    ])));
+    raw.monsters.extend(records::<RawMonster>("monsterlist", json!([
+        { "id": "trader", "name": "Trader", "droplistID": "shop_wares" }
+    ])));
+    let (ds, _) = link(&raw);
+    let (_, trader) = actor(&ds, "trader");
+    let prices: Vec<(&str, u32, u32)> =
+        trader.shop.iter().map(|s| (ds.items[s.item.index()].id.as_str(), s.price, s.sell)).collect();
+    // 7: +trunc(1.05) = 8, -trunc(1.05) = 6; 100: 115 / 85; 2780: +417 / -417.
+    assert_eq!(prices, [("seven", 8, 6), ("hundred", 115, 85), ("shield", 3197, 2363)]);
+    // The item keeps the undecorated game price.
+    assert_eq!(item(&ds, "shield").1.base_price, 2780);
+}
+
+#[test]
+fn actors_get_their_experience_from_the_formula() {
+    let (ds, _) = link(&world());
+    // 2 attacks * 0.6 * 2.5 damage = 3; (3 * 3 + 20) * 0.7 = 20.3 -> 21; +50 for the bleeding hit.
+    assert_eq!(actor(&ds, "wolf").1.exp, 71);
+    // No attack cost: the old site computes NaN, we store 0.
+    assert_eq!(actor(&ds, "villager").1.exp, 0);
 }
 
 /// A copy of the fixture game with an extra conversation file that repeats
@@ -391,4 +430,44 @@ fn links_real_game_data() {
     }
     println!("blob bytes={}", ds.to_bytes().len());
     assert_eq!(Dataset::from_bytes(&ds.to_bytes()).unwrap(), ds);
+}
+
+/// End to end: the linked real data (raw JSON through `link`, including its
+/// rounding and clamping) carries the same prices and experience as the old
+/// site's calculators, recorded in the game-logic vectors. Regenerate the
+/// vectors from the same checkout (see `docs/research/gen-vectors.mjs`).
+#[test]
+#[ignore = "needs DHAYAVAR_GAME_DIR pointing at the game checkout the vectors were generated from"]
+fn real_data_prices_and_exp_match_old_site_vectors() {
+    let dir = std::env::var("DHAYAVAR_GAME_DIR").expect("set DHAYAVAR_GAME_DIR");
+    let (ds, _) = link(&load_raw(Path::new(&dir)).expect("real data loads"));
+    let cost: Vec<Value> = serde_json::from_str(include_str!("../../game-logic/tests/vectors/cost.json")).unwrap();
+    let exp: Vec<Value> = serde_json::from_str(include_str!("../../game-logic/tests/vectors/exp.json")).unwrap();
+    assert_eq!((ds.items.len(), ds.actors.len()), (cost.len(), exp.len()));
+    for v in &cost {
+        let id = v["id"].as_str().unwrap();
+        let want = v["x"].as_u64().unwrap_or(0) as u32;
+        assert_eq!(item(&ds, id).1.base_price, want, "item {id}");
+    }
+    for v in &exp {
+        let id = v["id"].as_str().unwrap();
+        let want = v["x"].as_u64().unwrap_or(0) as u32;
+        assert_eq!(actor(&ds, id).1.exp, want, "monster {id}");
+    }
+    // Every shop entry is the base price with the merchant modifiers.
+    for a in &ds.actors {
+        for s in &a.shop {
+            let base = ds.items[s.item.index()].base_price;
+            assert_eq!((s.price, s.sell), (base + base * 15 / 100, base - base * 15 / 100), "{} sells item {}", a.id, s.item.index());
+        }
+    }
+    let shown: Vec<_> = ["club3", "hammer1", "venomfang_dagger"]
+        .iter()
+        .map(|id| {
+            let b = item(&ds, id).1.base_price;
+            (*id, b, b + b * 15 / 100, b - b * 15 / 100)
+        })
+        .collect();
+    println!("items (id, base, price, sell): {shown:?}");
+    println!("exp: tiny_rat={} scylla_c1={}", actor(&ds, "tiny_rat").1.exp, actor(&ds, "scylla_c1").1.exp);
 }

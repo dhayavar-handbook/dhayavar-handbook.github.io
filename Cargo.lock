@@ -353,6 +353,7 @@ name = "dhayavar-data-build"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
+ "dhayavar-game-logic",
  "dhayavar-model",
  "flate2",
  "roxmltree",
@@ -368,6 +369,11 @@ dependencies = [
 [[package]]
 name = "dhayavar-game-logic"
 version = "0.1.0"
+dependencies = [
+ "dhayavar-model",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "dhayavar-model"

@@ -33,7 +33,11 @@ pub struct Item {
     pub icon: Option<IconId>,
     pub description: String,
     pub category: String,
+    /// Game price before the merchant markup: the file's `baseMarketCost` for manual
+    /// prices, otherwise computed by `game_logic::cost::item_cost`.
     pub base_price: u32,
+    /// The item's category equips in the weapon slot (weapons use other cost formulas).
+    pub is_weapon: bool,
     pub display_type: String,
     pub has_manual_price: bool,
     pub effects: EffectSet,

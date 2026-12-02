@@ -8,11 +8,13 @@
 //!
 //! Joins that need conversations (quests an NPC is involved in, items given
 //! via quests, conditions applied by dialogue) are added by the quests stage;
-//! joins that need map data (`Actor::locations`) by the maps stage; prices
-//! and experience from the game formulas by the formulas stage.
+//! joins that need map data (`Actor::locations`) by the maps stage. Prices and
+//! experience come from `dhayavar_game_logic` (the old site's formulas).
 
 use crate::raw::*;
 use crate::warnings::Warning;
+use dhayavar_game_logic::cost::{item_cost, with_modifier, BUY_MARKUP, SELL_MODIFIER};
+use dhayavar_game_logic::exp::monster_exp;
 use dhayavar_model::*;
 use std::collections::{HashMap, HashSet};
 
@@ -52,6 +54,7 @@ pub fn link(raw: &RawGame) -> (Dataset, Vec<Warning>) {
         quests: quests.iter().map(quest).collect(),
         ..Dataset::default()
     };
+    apply_formulas(&mut ds);
     link_drops_and_shops(&mut ds);
     link_conditions(&mut ds);
     (ds, warnings)
@@ -269,9 +272,11 @@ impl Linker<'_> {
             icon: i.icon_id.clone(),
             description: i.description.clone().unwrap_or_default(),
             category: i.category.clone(),
-            // The file's `baseMarketCost`; the formulas stage recomputes it for
+            // The file's `baseMarketCost`; `apply_formulas` recomputes it for
             // items without a manual price.
             base_price: i.base_market_cost.unwrap_or(0).max(0) as u32,
+            // Set by `apply_formulas` (needs the category).
+            is_weapon: false,
             display_type: i.displaytype.clone().unwrap_or_else(|| "ordinary".into()),
             has_manual_price: i.has_manual_price == Some(1),
             effects,
@@ -332,7 +337,7 @@ impl Linker<'_> {
             critical_chance: uint(m.critical_skill),
             critical_multiplier: m.critical_multiplier.unwrap_or(0.0) as f32,
             move_cost: uint(m.move_cost),
-            // Filled by the formulas stage (`game_logic::exp`).
+            // Filled by `apply_formulas` (`game_logic::exp`).
             exp: 0,
             unique: m.unique == Some(1),
             faction: m.faction.clone().unwrap_or_default(),
@@ -351,6 +356,26 @@ impl Linker<'_> {
             quests: Vec::new(),
             can_turn_hostile: Vec::new(),
         }
+    }
+}
+
+/// Fills what the old site computed with its formulas: each item's game price
+/// (`baseMarketCost`) and each actor's experience. Runs before shops are
+/// built, which price from `base_price`.
+fn apply_formulas(ds: &mut Dataset) {
+    let weapon_categories: HashSet<&str> = ds
+        .categories
+        .iter()
+        .filter(|c| c.inventory_slot.as_deref() == Some("weapon"))
+        .map(|c| c.id.as_str())
+        .collect();
+    let weapon: Vec<bool> = ds.items.iter().map(|i| weapon_categories.contains(i.category.as_str())).collect();
+    for (item, is_weapon) in ds.items.iter_mut().zip(weapon) {
+        item.is_weapon = is_weapon;
+        item.base_price = item_cost(item);
+    }
+    for actor in &mut ds.actors {
+        actor.exp = monster_exp(actor);
     }
 }
 
@@ -378,10 +403,10 @@ fn link_drops_and_shops(ds: &mut Dataset) {
                 item.sold_by.push(actor);
                 ds.actors[a].shop.push(ShopEntry {
                     item: e.item,
-                    // The file's price; the formulas stage replaces it with the
-                    // game's buy price and fills `sell`.
-                    price: item.base_price,
-                    sell: 0, // filled by Task 7 (`game_logic::cost`)
+                    // What the player pays (base price + 15%) and gets (base - 15%),
+                    // as the old site showed them.
+                    price: with_modifier(item.base_price, BUY_MARKUP),
+                    sell: with_modifier(item.base_price, SELL_MODIFIER),
                 });
             } else {
                 item.dropped_by.push(DropRef {
