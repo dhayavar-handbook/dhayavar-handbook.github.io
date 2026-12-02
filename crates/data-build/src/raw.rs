@@ -40,6 +40,24 @@ mod lenient {
     }
 }
 
+/// A record with an id and a loader-assigned source file.
+pub trait Sourced {
+    fn id(&self) -> &str;
+    fn source(&self) -> &str;
+    fn set_source(&mut self, source: String);
+}
+
+macro_rules! sourced {
+    ($($t:ty),*) => {$(
+        impl Sourced for $t {
+            fn id(&self) -> &str { &self.id }
+            fn source(&self) -> &str { &self.source }
+            fn set_source(&mut self, source: String) { self.source = source; }
+        }
+    )*};
+}
+sourced!(RawItemCategory, RawItem, RawActorCondition, RawMonster, RawDroplist, RawPhrase, RawQuest);
+
 /// An inclusive `{min, max}` range. A bare number reads as `min == max`.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct RawRange {
@@ -128,6 +146,10 @@ pub struct RawEffect {
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct RawItemCategory {
+    /// File the record came from, relative to `res` (for example `raw/itemlist_v069.json`).
+    /// Not part of the JSON; filled in by the loader.
+    #[serde(skip)]
+    pub source: String,
     pub id: String,
     pub name: String,
     pub action_type: Option<String>,
@@ -138,6 +160,10 @@ pub struct RawItemCategory {
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct RawItem {
+    /// File the record came from, relative to `res` (for example `raw/itemlist_v069.json`).
+    /// Not part of the JSON; filled in by the loader.
+    #[serde(skip)]
+    pub source: String,
     pub id: String,
     pub name: String,
     #[serde(rename = "iconID")]
@@ -161,6 +187,10 @@ pub struct RawItem {
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct RawActorCondition {
+    /// File the record came from, relative to `res` (for example `raw/itemlist_v069.json`).
+    /// Not part of the JSON; filled in by the loader.
+    #[serde(skip)]
+    pub source: String,
     pub id: String,
     pub name: String,
     #[serde(rename = "iconID")]
@@ -180,6 +210,10 @@ pub struct RawActorCondition {
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct RawMonster {
+    /// File the record came from, relative to `res` (for example `raw/itemlist_v069.json`).
+    /// Not part of the JSON; filled in by the loader.
+    #[serde(skip)]
+    pub source: String,
     pub id: String,
     pub name: String,
     #[serde(rename = "iconID")]
@@ -232,6 +266,10 @@ pub struct RawDropEntry {
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct RawDroplist {
+    /// File the record came from, relative to `res` (for example `raw/itemlist_v069.json`).
+    /// Not part of the JSON; filled in by the loader.
+    #[serde(skip)]
+    pub source: String,
     pub id: String,
     pub items: Vec<RawDropEntry>,
 }
@@ -272,6 +310,10 @@ pub struct RawReward {
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct RawPhrase {
+    /// File the record came from, relative to `res` (for example `raw/itemlist_v069.json`).
+    /// Not part of the JSON; filled in by the loader.
+    #[serde(skip)]
+    pub source: String,
     pub id: String,
     pub message: Option<String>,
     #[serde(rename = "switchToNPC")]
@@ -295,6 +337,10 @@ pub struct RawQuestStage {
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct RawQuest {
+    /// File the record came from, relative to `res` (for example `raw/itemlist_v069.json`).
+    /// Not part of the JSON; filled in by the loader.
+    #[serde(skip)]
+    pub source: String,
     pub id: String,
     pub name: Option<String>,
     #[serde(deserialize_with = "lenient::i64_opt")]

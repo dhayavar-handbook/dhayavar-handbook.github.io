@@ -56,9 +56,11 @@ fn duplicate_monster_id_yields_warning_not_error() {
         .filter(|w| matches!(w, Warning::DuplicateId { kind: "monster", .. }))
         .collect();
     assert_eq!(dups.len(), 1, "warnings: {:?}", raw.warnings);
-    let Warning::DuplicateId { id, .. } = dups[0] else { panic!("not a duplicate warning") };
+    let Warning::DuplicateId { id, files, .. } = dups[0] else { panic!("not a duplicate warning") };
+    assert_eq!(files, &["raw/monsterlist_v0610_monsters1.json", "raw/monsterlist_brimhaven.json"]);
     assert_eq!(id, "young_larval_burrower");
-    assert_eq!(raw.monsters.iter().filter(|m| m.id == *id).count(), 2, "both kept");
+    let copies: Vec<&str> = raw.monsters.iter().filter(|m| m.id == *id).map(|m| m.source.as_str()).collect();
+    assert_eq!(copies, ["raw/monsterlist_v0610_monsters1.json", "raw/monsterlist_brimhaven.json"], "both kept, in load order, with provenance");
 }
 
 fn copy_dir(from: &Path, to: &Path) {

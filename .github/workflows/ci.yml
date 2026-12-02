@@ -11,6 +11,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
+      - name: System libraries for native-tls
+        run: sudo apt-get update && sudo apt-get install -y libssl-dev pkg-config
       - uses: Swatinem/rust-cache@v2
       - uses: taiki-e/install-action@v2
         with:

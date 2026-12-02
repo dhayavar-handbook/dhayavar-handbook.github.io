@@ -10,6 +10,9 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 roxmltree = "0.20"
 thiserror = "2"
+# native-tls on purpose: the default rustls backend needs `ring`, which needs
+# clang to build and is not available on win-arm64. Do not revert to rustls.
+# (Linux CI therefore needs libssl-dev and pkg-config.)
 ureq = { version = "3", default-features = false, features = ["native-tls"] }
 flate2 = "1"
 tar = "0.4"

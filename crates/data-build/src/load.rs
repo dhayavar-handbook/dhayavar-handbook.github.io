@@ -3,9 +3,10 @@
 use crate::raw::*;
 use crate::warnings::Warning;
 use serde::de::DeserializeOwned;
-use std::collections::HashSet;
+use std::collections::HashMap;
 use std::fs;
-use std::io;
+use std::io::{self, Read, Write};
+use std::time::Duration;
 use std::path::{Component, Path, PathBuf};
 use thiserror::Error;
 
@@ -73,7 +74,7 @@ fn array_items<'a>(arrays: &'a [(String, Vec<String>)], array: &'a str) -> impl 
 }
 
 /// Loads every JSON file of one array and concatenates the records.
-fn load_kind<T: DeserializeOwned>(
+fn load_kind<T: DeserializeOwned + Sourced>(
     res: &Path,
     arrays: &[(String, Vec<String>)],
     array: &str,
@@ -82,23 +83,38 @@ fn load_kind<T: DeserializeOwned>(
     for item in array_items(arrays, array) {
         // `@raw/foo` -> `raw/foo.json`
         let rel = item.trim_start_matches('@');
-        all.extend(read_json_array::<T>(&res.join(format!("{rel}.json")))?);
+        let file = format!("{rel}.json");
+        let mut records = read_json_array::<T>(&res.join(&file))?;
+        for r in &mut records {
+            r.set_source(file.clone());
+        }
+        all.extend(records);
     }
     Ok(all)
 }
 
 fn report_duplicates<'a>(
     kind: &'static str,
-    ids: impl Iterator<Item = &'a str>,
+    records: impl Iterator<Item = (&'a str, &'a str)>,
     out: &mut Vec<Warning>,
 ) {
-    let mut seen = HashSet::new();
-    let mut reported = HashSet::new();
-    for id in ids {
-        if !seen.insert(id) && reported.insert(id) {
-            out.push(Warning::DuplicateId { kind, id: id.to_string() });
+    let mut files_by_id: HashMap<&str, Vec<&str>> = HashMap::new();
+    let mut order = Vec::new();
+    for (id, file) in records {
+        let files = files_by_id.entry(id).or_default();
+        if files.len() == 1 {
+            order.push(id); // second copy seen: report in order of first duplication
         }
+        files.push(file);
     }
+    for id in order {
+        let files = files_by_id[id].iter().map(|f| f.to_string()).collect();
+        out.push(Warning::DuplicateId { kind, id: id.to_string(), files });
+    }
+}
+
+fn sourced<T: Sourced>(v: &[T]) -> impl Iterator<Item = (&str, &str)> {
+    v.iter().map(|x| (x.id(), x.source()))
 }
 
 /// Loads a game checkout into raw structs.
@@ -136,14 +152,14 @@ pub fn load_raw(game_dir: &Path) -> Result<RawGame, LoadError> {
     }
 
     let w = &mut game.warnings;
-    report_duplicates("item_category", game.item_categories.iter().map(|x| x.id.as_str()), w);
-    report_duplicates("item", game.items.iter().map(|x| x.id.as_str()), w);
-    report_duplicates("actor_condition", game.actor_conditions.iter().map(|x| x.id.as_str()), w);
-    report_duplicates("monster", game.monsters.iter().map(|x| x.id.as_str()), w);
-    report_duplicates("droplist", game.droplists.iter().map(|x| x.id.as_str()), w);
-    report_duplicates("phrase", game.phrases.iter().map(|x| x.id.as_str()), w);
-    report_duplicates("quest", game.quests.iter().map(|x| x.id.as_str()), w);
-    report_duplicates("map", game.maps.iter().map(|x| x.id.as_str()), w);
+    report_duplicates("item_category", sourced(&game.item_categories), w);
+    report_duplicates("item", sourced(&game.items), w);
+    report_duplicates("actor_condition", sourced(&game.actor_conditions), w);
+    report_duplicates("monster", sourced(&game.monsters), w);
+    report_duplicates("droplist", sourced(&game.droplists), w);
+    report_duplicates("phrase", sourced(&game.phrases), w);
+    report_duplicates("quest", sourced(&game.quests), w);
+    report_duplicates("map", game.maps.iter().map(|m| (m.id.as_str(), m.id.as_str())), w);
     Ok(game)
 }
 
@@ -153,12 +169,22 @@ pub fn load_raw(game_dir: &Path) -> Result<RawGame, LoadError> {
 /// Result layout: `dest/AndorsTrail/res/{raw,values,xml,drawable}/...`, which
 /// [`load_raw`] accepts as `game_dir = dest`. `git_ref` is a branch, tag or
 /// commit (default `master`).
+///
+/// Timeouts: 15 s to connect and 300 s for the whole request including the
+/// body (the tarball is roughly 130 MB). Network, gzip and tar failures while
+/// streaming are reported as [`LoadError::Download`]; only real filesystem
+/// failures under `dest` are [`LoadError::Io`].
 pub fn fetch_game(dest: &Path, git_ref: Option<&str>) -> Result<(), LoadError> {
     let url = format!(
         "https://codeload.github.com/{REPO}/tar.gz/{}",
         git_ref.unwrap_or("master")
     );
     let config = ureq::Agent::config_builder()
+        .timeout_connect(Some(Duration::from_secs(15)))
+        .timeout_global(Some(Duration::from_secs(300)))
+        // Keep native-tls (schannel/OpenSSL): the default rustls backend pulls
+        // in `ring`, which needs clang to build and is absent on win-arm64.
+        // Do not switch back to rustls.
         .tls_config(
             ureq::tls::TlsConfig::builder()
                 .provider(ureq::tls::TlsProvider::NativeTls)
@@ -178,13 +204,15 @@ pub fn fetch_game(dest: &Path, git_ref: Option<&str>) -> Result<(), LoadError> {
 /// start with one `<repo>-<ref>/` directory) into `dest`.
 fn extract_res(reader: impl io::Read, dest: &Path) -> Result<(), LoadError> {
     let io_err = |path: &Path, source: io::Error| LoadError::Io { path: path.to_path_buf(), source };
+    // Reading the archive stream (network, gzip, tar framing) is a download failure.
+    let stream_err = |e: io::Error| LoadError::Download(format!("reading repository archive: {e}"));
     let mut archive = tar::Archive::new(reader);
-    for entry in archive.entries().map_err(|e| io_err(dest, e))? {
-        let mut entry = entry.map_err(|e| io_err(dest, e))?;
+    for entry in archive.entries().map_err(stream_err)? {
+        let mut entry = entry.map_err(stream_err)?;
         if !entry.header().entry_type().is_file() {
             continue;
         }
-        let path = entry.path().map_err(|e| io_err(dest, e))?.into_owned();
+        let path = entry.path().map_err(stream_err)?.into_owned();
         let rel: PathBuf = path.components().skip(1).collect();
         let parts: Vec<_> = rel.components().collect();
         let wanted = parts.len() > 3
@@ -200,7 +228,15 @@ fn extract_res(reader: impl io::Read, dest: &Path) -> Result<(), LoadError> {
             fs::create_dir_all(parent).map_err(|e| io_err(parent, e))?;
         }
         let mut out = fs::File::create(&target).map_err(|e| io_err(&target, e))?;
-        io::copy(&mut entry, &mut out).map_err(|e| io_err(&target, e))?;
+        // Reads come from the network stream, writes go to disk.
+        let mut buf = [0u8; 64 * 1024];
+        loop {
+            let n = entry.read(&mut buf).map_err(stream_err)?;
+            if n == 0 {
+                break;
+            }
+            out.write_all(&buf[..n]).map_err(|e| io_err(&target, e))?;
+        }
     }
     Ok(())
 }
