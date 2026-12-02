@@ -1,0 +1,19 @@
+[workspace]
+resolver = "2"
+members = ["crates/model", "crates/data-build", "crates/game-logic", "crates/app", "xtask"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[workspace.dependencies]
+leptos = { version = "=0.8.23", features = ["csr"] }
+wasm-bindgen-test = "=0.3.80"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

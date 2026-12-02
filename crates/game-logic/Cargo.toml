@@ -1,0 +1,6 @@
+[package]
+name = "dhayavar-game-logic"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Dhayavar Handbook: game-logic crate"

@@ -1,0 +1,6 @@
+[package]
+name = "dhayavar-model"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Dhayavar Handbook: model crate"
