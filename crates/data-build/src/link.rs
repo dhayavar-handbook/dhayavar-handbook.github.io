@@ -11,6 +11,7 @@
 //! joins that need map data (`Actor::locations`) by the maps stage. Prices and
 //! experience come from `dhayavar_game_logic` (the old site's formulas).
 
+use crate::pipeline::Built;
 use crate::raw::*;
 use crate::warnings::Warning;
 use dhayavar_game_logic::cost::{item_cost, with_modifier, BUY_MARKUP, SELL_MODIFIER};
@@ -27,7 +28,10 @@ const GOLD: &str = "gold";
 /// dropped (as in the old site). The loader's per-id [`Warning::DuplicateId`]s
 /// are kept, except phrase duplicates, which collapse into one
 /// [`Warning::DuplicatePhrases`].
-pub fn link(raw: &RawGame) -> (Dataset, Vec<Warning>) {
+///
+/// Quest log text goes to [`Built::text`]; the map details stay empty until
+/// the maps stage.
+pub fn link(raw: &RawGame) -> (Built, Vec<Warning>) {
     let mut warnings = collapse_phrase_duplicates(raw.warnings.clone());
 
     let categories = last_wins(&raw.item_categories);
@@ -57,7 +61,13 @@ pub fn link(raw: &RawGame) -> (Dataset, Vec<Warning>) {
     apply_formulas(&mut ds);
     link_drops_and_shops(&mut ds);
     link_conditions(&mut ds);
-    (ds, warnings)
+    let text = TextBlob {
+        quest_stages: quests
+            .iter()
+            .map(|q| q.stages.iter().map(|s| s.log_text.clone().unwrap_or_default()).collect())
+            .collect(),
+    };
+    (Built { core: ds, map_details: MapDetails::default(), text }, warnings)
 }
 
 fn collapse_phrase_duplicates(warnings: Vec<Warning>) -> Vec<Warning> {
@@ -126,7 +136,6 @@ fn quest(q: &RawQuest) -> Quest {
             .iter()
             .map(|s| QuestStage {
                 progress: s.progress.unwrap_or(0).max(0) as u32,
-                text: s.log_text.clone().unwrap_or_default(),
                 xp: s.reward_experience.unwrap_or(0).max(0) as u32,
                 finishes: s.finishes_quest == Some(1),
             })

@@ -3,10 +3,11 @@
 use crate::ids::{ActorIdx, ItemIdx, QuestIdx};
 use serde::{Deserialize, Serialize};
 
+/// A stage of a quest. Its log text is in the `text` blob
+/// ([`TextBlob::stage_text`]), not in the core dataset.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct QuestStage {
     pub progress: u32,
-    pub text: String,
     pub xp: u32,
     pub finishes: bool,
 }
@@ -38,10 +39,11 @@ pub enum Need {
     Kill { monster: ActorIdx, count: u32 },
 }
 
+/// A node of the stage graph; node `i` is stage `i` of the quest (its log
+/// text is [`TextBlob::stage_text`] of the same index).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct StageNode {
     pub progress: u32,
-    pub text: String,
     pub xp: u32,
     /// An END node: reaching this stage finishes the quest.
     pub finishes: bool,
@@ -77,4 +79,28 @@ pub struct Quest {
     /// The actor whose conversation sets the first stage; the lowest
     /// `ActorIdx` when several do.
     pub starts_with: Option<ActorIdx>,
+}
+
+/// Quest log text (the lazily loaded `text` blob): for each quest of
+/// `Dataset::quests`, the log text of each stage, parallel to `Quest::stages`
+/// (and to `QuestGraph::nodes`).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct TextBlob {
+    pub quest_stages: Vec<Vec<String>>,
+}
+
+impl TextBlob {
+    /// Log text of stage `stage` (an index into `Quest::stages`) of `quest`;
+    /// empty if unknown.
+    pub fn stage_text(&self, quest: QuestIdx, stage: usize) -> &str {
+        self.quest_stages.get(quest.index()).and_then(|s| s.get(stage)).map_or("", String::as_str)
+    }
+
+    pub fn to_bytes(&self) -> Vec<u8> {
+        crate::blob::encode(crate::blob::BlobKind::Text, self)
+    }
+
+    pub fn from_bytes(bytes: &[u8]) -> Result<TextBlob, crate::blob::BlobError> {
+        crate::blob::decode(crate::blob::BlobKind::Text, bytes)
+    }
 }

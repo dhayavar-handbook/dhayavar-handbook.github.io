@@ -1,6 +1,7 @@
 //! Shared data model for the Dhayavar Handbook: built by `data-build`, read by the app.
 
 pub mod actors;
+pub mod blob;
 pub mod conditions;
 pub mod dataset;
 pub mod ids;
@@ -10,8 +11,9 @@ pub mod quests;
 pub mod search;
 
 pub use actors::*;
+pub use blob::{BlobError, BlobKind, Manifest, ManifestFile};
 pub use conditions::*;
-pub use dataset::Dataset;
+pub use dataset::{Dataset, IconCell, ICON_CELL_PX};
 pub use ids::*;
 pub use items::*;
 pub use maps::*;

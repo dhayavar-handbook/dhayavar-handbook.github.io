@@ -20,6 +20,7 @@
 //! monsters) were accepted in the task 5 review.
 
 use crate::conversation::Conversations;
+use crate::pipeline::Built;
 use crate::quests::index_by_id;
 use crate::warnings::Warning;
 use dhayavar_model::*;
@@ -28,12 +29,12 @@ use std::collections::BTreeSet;
 /// The game's `ActorCondition.MAGNITUDE_REMOVE_ALL` as a reward value.
 const REMOVE_ALL: i64 = MAGNITUDE_REMOVE_ALL as i64;
 
-pub fn link(cx: &Conversations, ds: &mut Dataset, warnings: &mut Vec<Warning>) {
-    link_hostility(cx, ds, warnings);
-    link_conditions(cx, ds, warnings);
+pub fn link(cx: &Conversations, built: &mut Built, warnings: &mut Vec<Warning>) {
+    link_hostility(cx, built, warnings);
+    link_conditions(cx, &mut built.core, warnings);
 }
 
-fn link_hostility(cx: &Conversations, ds: &mut Dataset, warnings: &mut Vec<Warning>) {
+fn link_hostility(cx: &Conversations, ds: &mut Built, warnings: &mut Vec<Warning>) {
     let is_monster = |a: ActorIdx| ds.actors[a.index()].kind() == ActorKind::Monster;
     // A monster fights if it has no conversation or its own conversation fights with itself speaking.
     let fights = |a: ActorIdx| {

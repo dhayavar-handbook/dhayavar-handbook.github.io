@@ -375,12 +375,12 @@ fn dataset_with_links_roundtrips_through_postcard() {
     assert!(ds.conditions.iter().any(|c| !c.applied_by.is_empty()));
     assert!(ds.actors.iter().any(|a| !a.shop.is_empty()));
     let back = Dataset::from_bytes(&ds.to_bytes()).unwrap();
-    assert_eq!(back, ds);
+    assert_eq!(back, ds.core);
 
     // The trimmed fixture game (full of references to records it lacks) links without panicking.
     let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/game");
     let (fixture_ds, _) = build_dataset(load_raw(&fixture).unwrap());
-    assert_eq!(Dataset::from_bytes(&fixture_ds.to_bytes()).unwrap(), fixture_ds);
+    assert_eq!(Dataset::from_bytes(&fixture_ds.to_bytes()).unwrap(), fixture_ds.core);
 }
 
 fn copy_dir(from: &Path, to: &Path) {
@@ -429,7 +429,7 @@ fn links_real_game_data() {
         println!("warning: {w}");
     }
     println!("blob bytes={}", ds.to_bytes().len());
-    assert_eq!(Dataset::from_bytes(&ds.to_bytes()).unwrap(), ds);
+    assert_eq!(Dataset::from_bytes(&ds.to_bytes()).unwrap(), ds.core);
 }
 
 /// End to end: the linked real data (raw JSON through `link`, including its

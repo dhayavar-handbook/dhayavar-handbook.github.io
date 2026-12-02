@@ -84,7 +84,7 @@ fn spawn_group_join_fills_actor_locations() {
     // And the reverse link on the map.
     let on_m2: Vec<&str> = ds.maps[m2.index()].actors.iter().map(|a| ds.actors[a.index()].id.as_str()).collect();
     assert_eq!(on_m2, ["bandit_leader", "bandit_thug", "rat"]);
-    let zone = &ds.map_details[m2.index()].spawns[0];
+    let zone = &ds.map_details.details[m2.index()].spawns[0];
     assert_eq!((zone.name.as_str(), zone.spawn_group.as_str(), zone.quantity), ("camp_north", "camp", 1));
     assert_eq!(zone.rect, MapRect { x: 32, y: 64, w: 64, h: 32 });
 }
@@ -130,7 +130,7 @@ fn exits_signs_and_containers_resolve_and_bad_references_warn() {
              <objectgroup name="Scripts"><object name="s1" type="script" x="0" y="0" width="32" height="32"><properties><property name="when" value="enter"/></properties></object></objectgroup>"#;
     let (ds, warnings) = build_dataset(game(vec![raw_map("m1", &objects), raw_map("m2", "")], WORLD));
     let (m1, m2) = (map_idx(&ds, "m1"), map_idx(&ds, "m2"));
-    let d = &ds.map_details[m1.index()];
+    let d = &ds.map_details.details[m1.index()];
     assert_eq!(d.exits[0].target, Some(m2));
     assert_eq!((d.exits[0].to_map.as_str(), d.exits[0].place.as_str()), ("m2", "west"));
     assert_eq!(d.exits[1].target, None);
@@ -168,11 +168,11 @@ fn broken_maps_and_dangling_segment_entries_warn_without_panicking() {
 #[test]
 fn dataset_with_maps_roundtrips_through_postcard() {
     let (ds, _) = build_dataset(spawn_world());
-    assert_eq!(Dataset::from_bytes(&ds.to_bytes()).unwrap(), ds);
+    assert_eq!(Dataset::from_bytes(&ds.to_bytes()).unwrap(), ds.core);
     let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/game");
     let (fx, _) = build_dataset(load_raw(&fixture).unwrap());
     assert_eq!(fx.maps.len(), 2);
-    assert!(fx.map_details[1].exits.iter().any(|e| e.to_map == "laerothisland2"));
+    assert!(fx.map_details.details[1].exits.iter().any(|e| e.to_map == "laerothisland2"));
 }
 
 fn real_game() -> RawGame {
@@ -224,9 +224,9 @@ fn maps_stage_on_real_data() {
             println!("{id} locations ({}): {:?}", names.len(), &names[..names.len().min(8)]);
         }
     }
-    let exits = ds.map_details.iter().flat_map(|d| d.exits.iter()).filter(|e| e.target.is_some()).count();
+    let exits = ds.map_details.details.iter().flat_map(|d| d.exits.iter()).filter(|e| e.target.is_some()).count();
     println!("resolved exits: {exits}");
-    if let Some(e) = ds.map_details.iter().flat_map(|d| d.exits.iter()).find(|e| e.target.is_some()) {
+    if let Some(e) = ds.map_details.details.iter().flat_map(|d| d.exits.iter()).find(|e| e.target.is_some()) {
         println!("sample exit: {e:?}");
     }
 }

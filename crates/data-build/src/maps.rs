@@ -1,6 +1,6 @@
 //! The maps stage: turns the raw `.tmx` files and `worldmap.xml` into
-//! `Dataset::{maps, map_details, segments, groups, unplaced_maps}` and fills
-//! `Actor::locations`.
+//! `Dataset::{maps, segments, groups, unplaced_maps}` plus `Built::map_details`
+//! and fills `Actor::locations`.
 //!
 //! Tile layers are not stored in the dataset (see [`crate::tmx::TmxMap`]);
 //! only the objects the local map page needs are.
@@ -19,11 +19,12 @@
 //! # Spawn areas of conversation rewards
 //!
 //! A `spawnAll` reward names a map and a spawn *area*: the name of a spawn
-//! object on that map. `Dataset::spawn_area_monsters(map_id, area_name)`
+//! object on that map. `MapDetails::spawn_area_monsters(maps, map_id, area_name)`
 //! returns the actors of the zones with that name (see its docs); the
 //! conversation stage uses it to link such rewards to monsters.
 
 use crate::groups::{self, GroupsConfig};
+use crate::pipeline::Built;
 use crate::raw::{RawGame, RawPhrase};
 use crate::tmx::{self, TmxMap};
 use crate::warnings::Warning;
@@ -33,7 +34,8 @@ use std::collections::{BTreeSet, HashMap};
 
 /// Runs the stage on a dataset that already has actors, droplists and
 /// conversations linked. Problems become warnings; nothing here panics.
-pub fn link_maps(raw: &RawGame, ds: &mut Dataset, warnings: &mut Vec<Warning>) {
+pub fn link_maps(raw: &RawGame, built: &mut Built, warnings: &mut Vec<Warning>) {
+    let ds = &mut built.core;
     let parsed = parse_maps(raw, warnings);
     let map_index: HashMap<String, MapIdx> =
         parsed.iter().enumerate().map(|(i, (id, _))| (id.clone(), MapIdx(i as u32))).collect();
@@ -113,7 +115,7 @@ pub fn link_maps(raw: &RawGame, ds: &mut Dataset, warnings: &mut Vec<Warning>) {
         }
         details.push(MapDetail { width: t.width, height: t.height, spawns, signs, containers, scripts: t.scripts, exits });
     }
-    ds.map_details = details;
+    built.map_details = MapDetails { details };
 }
 
 /// Parses every map file; a broken file is warned about and left out. A map

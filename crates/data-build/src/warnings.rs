@@ -64,4 +64,14 @@ pub enum Warning {
     /// further back may be missing.
     #[error("walk back from phrase `{phrase}` (quest `{quest}` stage {progress}) cut at the chain limit")]
     StageWalkCut { quest: String, progress: i64, phrase: String },
+
+    /// An icon id (`sheet:index`) that cannot be cut from the game's sprite
+    /// sheets (malformed id, missing or unreadable sheet, index past the end).
+    /// The icon is left out of the atlas and of `Dataset::icons`.
+    #[error("icon `{icon}` left out of the atlas: {reason}")]
+    UnknownIcon { icon: String, reason: String },
+
+    /// The first visit (core blob plus WASM, gzipped) is over the spec's budget.
+    #[error("first visit is {} bytes gzipped (core {core_gz} + wasm {wasm_gz}), over the {budget} byte budget", core_gz + wasm_gz)]
+    OverBudget { core_gz: u64, wasm_gz: u64, budget: u64 },
 }

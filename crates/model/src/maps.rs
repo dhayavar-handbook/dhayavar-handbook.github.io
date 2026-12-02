@@ -134,3 +134,40 @@ pub struct MapDetail {
     pub scripts: Vec<Script>,
     pub exits: Vec<MapExit>,
 }
+
+/// Objects of every map (the lazily loaded `maps` blob), parallel to
+/// `Dataset::maps`.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct MapDetails {
+    pub details: Vec<MapDetail>,
+}
+
+impl MapDetails {
+    /// Objects of the map at `idx`, if any.
+    pub fn get(&self, idx: MapIdx) -> Option<&MapDetail> {
+        self.details.get(idx.index())
+    }
+
+    /// Monsters a `spawnAll` conversation reward brings in: the actors of every
+    /// spawn zone named `area_name` on the map `map_id` (`maps` is
+    /// `Dataset::maps`; zone names are compared exactly). Empty if the map or
+    /// zone is unknown or no actor belongs to the zone's spawn group. Sorted,
+    /// without duplicates.
+    pub fn spawn_area_monsters(&self, maps: &[MapMeta], map_id: &str, area_name: &str) -> Vec<ActorIdx> {
+        let Some(i) = maps.iter().position(|m| m.id == map_id) else { return Vec::new() };
+        let Some(detail) = self.details.get(i) else { return Vec::new() };
+        let mut out: Vec<ActorIdx> =
+            detail.spawns.iter().filter(|z| z.name == area_name).flat_map(|z| z.actors.iter().copied()).collect();
+        out.sort();
+        out.dedup();
+        out
+    }
+
+    pub fn to_bytes(&self) -> Vec<u8> {
+        crate::blob::encode(crate::blob::BlobKind::Maps, self)
+    }
+
+    pub fn from_bytes(bytes: &[u8]) -> Result<MapDetails, crate::blob::BlobError> {
+        crate::blob::decode(crate::blob::BlobKind::Maps, bytes)
+    }
+}

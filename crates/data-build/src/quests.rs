@@ -50,6 +50,7 @@
 
 use crate::conversation::{Conversations, Req};
 use crate::dialogue;
+use crate::pipeline::Built;
 use crate::raw::{RawGame, RawPhrase};
 use crate::tmx::{self, ConversationObjects};
 use crate::warnings::Warning;
@@ -126,11 +127,12 @@ impl<'a> Lookups<'a> {
 }
 
 /// Runs the conversation stage on a dataset with maps already linked.
-pub fn build_graphs(raw: &RawGame, ds: &mut Dataset) -> Vec<Warning> {
+pub fn build_graphs(raw: &RawGame, built: &mut Built) -> Vec<Warning> {
     let mut warnings = Vec::new();
-    let cx = Conversations::new(raw, ds, &mut warnings);
+    let cx = Conversations::new(raw, built, &mut warnings);
     let objects = map_objects(raw);
-    let flow = Flow::new(&cx, ds, &objects);
+    let flow = Flow::new(&cx, built, &objects);
+    let ds = &mut built.core;
     let lk = Lookups::new(ds);
 
     let found = walk_stage_rewards(&flow, &lk, &mut warnings);
@@ -151,7 +153,7 @@ pub fn build_graphs(raw: &RawGame, ds: &mut Dataset) -> Vec<Warning> {
         item.given_by_quests = given;
     }
     warn_stages_without_prerequisite(ds, &mut warnings);
-    dialogue::link(&cx, ds, &mut warnings);
+    dialogue::link(&cx, built, &mut warnings);
     warnings
 }
 
@@ -188,7 +190,7 @@ struct Flow<'c, 'a> {
 }
 
 impl<'c, 'a> Flow<'c, 'a> {
-    fn new(cx: &'c Conversations<'a>, ds: &Dataset, maps: &'a [(&'a str, ConversationObjects)]) -> Self {
+    fn new(cx: &'c Conversations<'a>, ds: &Built, maps: &'a [(&'a str, ConversationObjects)]) -> Self {
         let n = cx.phrases.len();
         let mut inc: Vec<Vec<Incoming>> = (0..n).map(|_| Vec::new()).collect();
         let mut activations: HashMap<(&str, &str), Vec<usize>> = HashMap::new();
@@ -245,7 +247,7 @@ impl<'c, 'a> Flow<'c, 'a> {
                 }
             }
             // Actors in a zone that is active from the start are placed on the map.
-            let Some(detail) = map_index.get(map).map(|&i| &ds.map_details[i]) else {
+            let Some(detail) = map_index.get(map).and_then(|&i| ds.map_details.details.get(i)) else {
                 continue;
             };
             if detail.spawns.len() == objects.spawn_active.len() {
@@ -540,7 +542,6 @@ fn graph(quest: &Quest, q: QuestIdx, found: &Found, cx: &Conversations) -> (Ques
             }
             StageNode {
                 progress: s.progress,
-                text: s.text.clone(),
                 xp: s.xp,
                 finishes: s.finishes,
                 set_by,

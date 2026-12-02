@@ -1,14 +1,36 @@
-//! The whole game dataset and its binary encoding.
+//! The core game dataset and its binary encoding.
+//!
+//! The site data is split into three blobs (see [`crate::blob`]): this core
+//! `Dataset` (everything the list pages need, loaded on first visit),
+//! [`MapDetails`](crate::MapDetails) (objects of every map, loaded by the map
+//! pages) and [`TextBlob`](crate::TextBlob) (quest log text, loaded by the
+//! quest pages). Each decodes on its own.
 
 use crate::actors::{Actor, Droplist};
+use crate::blob::{self, BlobError, BlobKind};
 use crate::conditions::Condition;
-use crate::ids::{ActorIdx, IconId, MapIdx};
+use crate::ids::{IconId, MapIdx};
 use crate::items::{Item, ItemCategory};
-use crate::maps::{MapDetail, MapGroup, MapMeta, Segment};
+use crate::maps::{MapGroup, MapMeta, Segment};
 use crate::quests::Quest;
 use crate::search::SearchIndex;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+
+/// Edge of one atlas cell in pixels (the game's tile size).
+pub const ICON_CELL_PX: u32 = 32;
+
+/// Where an icon sits in the atlas, in cells of [`ICON_CELL_PX`] pixels.
+/// Most icons are one cell; a few big monsters span 2x2 or 2x3 cells.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct IconCell {
+    /// Column and row of the top-left cell.
+    pub x: u16,
+    pub y: u16,
+    /// Width and height in cells.
+    pub w: u8,
+    pub h: u8,
+}
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Dataset {
@@ -21,37 +43,26 @@ pub struct Dataset {
     pub maps: Vec<MapMeta>,
     pub segments: Vec<Segment>,
     pub groups: Vec<MapGroup>,
-    /// Objects of each map, parallel to `maps` (split into a lazy blob later).
-    pub map_details: Vec<MapDetail>,
     /// Maps that are in no world-map segment (mostly interiors).
     pub unplaced_maps: Vec<MapIdx>,
-    /// Icon name to sprite sheet cell (BTreeMap keeps the encoding deterministic).
-    pub icons: BTreeMap<IconId, (u16, u16)>,
+    /// Icon id (`sheet:index`) to its cell in the atlas image (BTreeMap keeps
+    /// the encoding deterministic). Icons missing from the game are absent.
+    pub icons: BTreeMap<IconId, IconCell>,
+    /// File name of the atlas image (content-hashed), empty if none was built.
+    pub atlas: String,
     pub search: SearchIndex,
     pub version: String,
 }
 
 impl Dataset {
+    /// The core blob: header plus `postcard` payload (see [`crate::blob`]).
     pub fn to_bytes(&self) -> Vec<u8> {
-        postcard::to_allocvec(self).expect("serializing a Dataset to memory cannot fail")
+        blob::encode(BlobKind::Core, self)
     }
 
-    pub fn from_bytes(bytes: &[u8]) -> Result<Dataset, postcard::Error> {
-        postcard::from_bytes(bytes)
-    }
-
-    /// Monsters a `spawnAll` conversation reward brings in: the actors of every
-    /// spawn zone named `area_name` on the map `map_id` (zone names are
-    /// compared exactly). Empty if the map or zone is unknown or no actor
-    /// belongs to the zone's spawn group. Sorted, without duplicates.
-    pub fn spawn_area_monsters(&self, map_id: &str, area_name: &str) -> Vec<ActorIdx> {
-        let Some(i) = self.maps.iter().position(|m| m.id == map_id) else { return Vec::new() };
-        let Some(detail) = self.map_details.get(i) else { return Vec::new() };
-        let mut out: Vec<ActorIdx> =
-            detail.spawns.iter().filter(|z| z.name == area_name).flat_map(|z| z.actors.iter().copied()).collect();
-        out.sort();
-        out.dedup();
-        out
+    /// Decodes a core blob; any bad input is an error, never a panic.
+    pub fn from_bytes(bytes: &[u8]) -> Result<Dataset, BlobError> {
+        blob::decode(BlobKind::Core, bytes)
     }
 }
 
@@ -105,7 +116,8 @@ mod tests {
     fn dataset_roundtrips_through_postcard() {
         let mut ds = Dataset { version: "1.2.3".into(), ..Default::default() };
         ds.actors.push(actor(7, 3));
-        ds.icons.insert("sword".into(), (1, 2));
+        ds.icons.insert("sword".into(), IconCell { x: 1, y: 2, w: 1, h: 1 });
+        ds.atlas = "atlas.0123.png".into();
         ds.search.push(EntityKind::Monster, 0, "Wolf");
         ds.quests.push(Quest {
             id: "q".into(),
@@ -115,7 +127,6 @@ mod tests {
             graph: QuestGraph {
                 nodes: vec![StageNode {
                     progress: 10,
-                    text: "t".into(),
                     xp: 5,
                     finishes: true,
                     set_by: vec![],
@@ -205,5 +216,56 @@ mod tests {
     #[test]
     fn from_bytes_rejects_garbage() {
         assert!(Dataset::from_bytes(&[0xff, 0xff, 0xff]).is_err());
+    }
+
+    fn sample() -> Dataset {
+        let mut ds = Dataset { version: "1.2.3".into(), ..Default::default() };
+        ds.actors.push(actor(7, 3));
+        ds.items.push(populated_item());
+        ds.conditions.push(populated_condition());
+        ds.search.push(EntityKind::Item, 0, "Rapier of lifesteal");
+        ds
+    }
+
+    #[test]
+    fn every_truncation_of_a_blob_is_an_error_not_a_panic() {
+        let bytes = sample().to_bytes();
+        for len in 0..bytes.len() {
+            assert!(Dataset::from_bytes(&bytes[..len]).is_err(), "prefix of {len} bytes decoded");
+        }
+        assert_eq!(Dataset::from_bytes(&bytes), Ok(sample()));
+    }
+
+    #[test]
+    fn garbage_after_a_valid_header_is_an_error_not_a_panic() {
+        let header = &sample().to_bytes()[..crate::blob::HEADER_LEN];
+        // Deterministic pseudo-random payloads (xorshift), including huge length prefixes.
+        let mut state: u64 = 0x9e37_79b9_7f4a_7c15;
+        for round in 0..2000 {
+            let mut bytes = header.to_vec();
+            for _ in 0..(round % 97) {
+                state ^= state << 13;
+                state ^= state >> 7;
+                state ^= state << 17;
+                bytes.push(state as u8);
+            }
+            let _ = Dataset::from_bytes(&bytes);
+            let _ = crate::MapDetails::from_bytes(&bytes);
+            let _ = crate::TextBlob::from_bytes(&bytes);
+        }
+        let mut huge = header.to_vec();
+        huge.extend_from_slice(&[0xff, 0xff, 0xff, 0xff, 0x0f]);
+        assert!(Dataset::from_bytes(&huge).is_err());
+    }
+
+    #[test]
+    fn map_and_text_blobs_roundtrip_and_are_not_core() {
+        let maps = crate::MapDetails { details: vec![crate::MapDetail { width: 3, ..Default::default() }] };
+        let text = crate::TextBlob { quest_stages: vec![vec!["Find Andor.".into()]] };
+        assert_eq!(crate::MapDetails::from_bytes(&maps.to_bytes()), Ok(maps.clone()));
+        assert_eq!(crate::TextBlob::from_bytes(&text.to_bytes()), Ok(text.clone()));
+        assert_eq!(text.stage_text(QuestIdx(0), 0), "Find Andor.");
+        assert_eq!(text.stage_text(QuestIdx(3), 0), "");
+        assert!(matches!(Dataset::from_bytes(&maps.to_bytes()), Err(crate::BlobError::WrongKind { .. })));
     }
 }
