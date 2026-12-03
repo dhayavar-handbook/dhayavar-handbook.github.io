@@ -1,0 +1,54 @@
+//! Pages. Only Credits and the not-found page are real so far; the other
+//! routes show a placeholder until their tasks build them.
+
+pub mod credits;
+
+use crate::router::use_router;
+use dhayavar_game_logic::routes::Route;
+use leptos::prelude::*;
+
+/// The page for the current location.
+#[component]
+pub fn Pages() -> impl IntoView {
+    let router = use_router();
+    move || match router.route() {
+        Some(Route::Credits) => credits::CreditsPage().into_any(),
+        Some(route) => view! { <Placeholder route/> }.into_any(),
+        None => view! { <NotFound/> }.into_any(),
+    }
+}
+
+fn title_of(route: &Route) -> &'static str {
+    match route {
+        Route::Home => "Home",
+        Route::Items | Route::Item(_) => "Items",
+        Route::Monsters | Route::Monster(_) => "Monsters",
+        Route::Npcs | Route::Npc(_) => "NPCs",
+        Route::Conditions | Route::Condition(_) => "Conditions",
+        Route::Quests | Route::Quest(_) => "Quests",
+        Route::Maps | Route::Map(_) => "Maps",
+        Route::Calculator => "Calculator",
+        Route::Wayfinder => "Wayfinder",
+        Route::Credits => "Credits",
+    }
+}
+
+#[component]
+fn Placeholder(route: Route) -> impl IntoView {
+    view! {
+        <article class="page">
+            <h1>{title_of(&route)}</h1>
+            <p>"This page is not built yet."</p>
+        </article>
+    }
+}
+
+#[component]
+fn NotFound() -> impl IntoView {
+    view! {
+        <article class="page">
+            <h1>"Page not found"</h1>
+            <p>"There is nothing at this address. " <a href=Route::Home.path()>"Back to the start page"</a></p>
+        </article>
+    }
+}

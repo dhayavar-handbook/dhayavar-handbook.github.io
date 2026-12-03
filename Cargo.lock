@@ -414,8 +414,15 @@ dependencies = [
 name = "dhayavar-app"
 version = "0.1.0"
 dependencies = [
+ "dhayavar-game-logic",
+ "dhayavar-model",
+ "js-sys",
  "leptos",
+ "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
  "wasm-bindgen-test",
+ "web-sys",
 ]
 
 [[package]]

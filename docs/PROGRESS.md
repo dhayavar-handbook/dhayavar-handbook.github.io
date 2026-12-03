@@ -18,9 +18,15 @@ Status of the Rust rewrite (plan: `docs/plans/2026-12-02-rust-frontend-rewrite.m
 
 Tasks 6 ran before 5 on purpose: hostile-NPC detection needs spawn data.
 
-## Next: Phase B onward (tasks 10-24)
+## Phase B: app shell (tasks 10-12)
 
-App shell (10-12), pages (13-16), calculator and optimizer (17-22), SEO and ship (23-24).
+| Task | What | Result |
+| --- | --- | --- |
+| 10 | Look, shell, spoiler gate, search palette, credits page | done; 11 browser tests + native route tests |
+
+## Next: tasks 11-24
+
+DataTable and detail pattern (11-12), pages (13-16), calculator and optimizer (17-22), SEO and ship (23-24).
 
 ## Open decisions and risks
 

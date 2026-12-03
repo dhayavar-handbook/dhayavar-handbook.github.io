@@ -75,3 +75,14 @@ cargo xtask serve [--fetch]              # `trunk serve` for crates/app (data + 
 - `cargo xtask` uses the `xtask` cargo profile (optimized native build; see `Cargo.toml`).
 - The size report lists raw and transferred bytes per group and the first visit (app, core blob, atlas) against
   the 1 MB budget. Data warnings are printed as `warning:` lines; they do not fail the build.
+
+## The app shell
+
+`crates/app` renders the shell (nav, footer, spoiler gate, search palette, credits page); the one stylesheet is
+`style/app.css`, linked from `crates/app/index.html`. At start-up the app fetches `/data/manifest.json` and the
+core blob from `/data/` (absolute paths, so they work from any page URL).
+
+`trunk serve` serves only what `trunk build` puts into `crates/app/dist`, which does not include `dist/data`
+(task 24 wires the real site layout). Until then the shell shows a "game data could not be loaded" banner under
+`trunk serve`; to see it with real data, serve `crates/app/dist` and the repository's `dist/` from one static server
+with a fallback to `index.html` for unknown paths.

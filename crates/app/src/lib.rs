@@ -1,17 +1,23 @@
 //! Dhayavar Handbook web app.
 
+pub mod data;
+pub mod footer;
+pub mod listen;
+pub mod nav;
+pub mod pages;
+pub mod palette;
+pub mod router;
+pub mod shell;
+pub mod spoiler;
+
 use leptos::prelude::*;
 
 /// Id of the element the app renders its root into.
 pub const ROOT_ID: &str = "app-root";
 
-/// Root component: a hello page for now.
+/// Root component: the app shell. A dataset provided by an ancestor (tests)
+/// is used instead of fetching one.
 #[component]
 pub fn App() -> impl IntoView {
-    view! {
-        <main id=ROOT_ID>
-            <h1>"Dhayavar Handbook"</h1>
-            <p>"Unofficial fan site for Andor's Trail."</p>
-        </main>
-    }
+    view! { <shell::Shell/> }
 }
