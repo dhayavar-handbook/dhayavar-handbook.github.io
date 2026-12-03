@@ -241,7 +241,10 @@ async fn home_tiles_show_counts() {
     assert_eq!(count("npcs"), "1");
     assert_eq!(count("quests"), "1");
     assert_eq!(count("maps"), "1");
-    assert!(page.q("[data-tile=\"calculator\"]").is_some());
+    assert!(
+        page.q("[data-tile=\"calculator\"]").is_none(),
+        "the calculator tile is hidden until it ships"
+    );
     assert!(
         page.q("[data-tile=\"items\"][href=\"/items\"]").is_some(),
         "a tile links to its section"
