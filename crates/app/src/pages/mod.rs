@@ -8,10 +8,15 @@ use dhayavar_game_logic::routes::Route;
 use leptos::prelude::*;
 
 /// The page for the current location.
+///
+/// The page is chosen by *section*: `/items` and `/items/iron_sword` are the
+/// same page (a list with an optional detail), so moving between them keeps
+/// it mounted. A list page reads the id from the router itself.
 #[component]
 pub fn Pages() -> impl IntoView {
     let router = use_router();
-    move || match router.route() {
+    let section = Memo::new(move |_| router.route().map(|r| r.list()));
+    move || match section.get() {
         Some(Route::Credits) => credits::CreditsPage().into_any(),
         Some(route) => view! { <Placeholder route/> }.into_any(),
         None => view! { <NotFound/> }.into_any(),

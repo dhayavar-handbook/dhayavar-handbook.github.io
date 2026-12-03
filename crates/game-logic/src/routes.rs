@@ -104,19 +104,51 @@ impl Route {
         })
     }
 
+    /// The entity id of a detail route (`wolf` for `/monsters/wolf`).
+    pub fn id(&self) -> Option<&str> {
+        match self {
+            Route::Item(id)
+            | Route::Monster(id)
+            | Route::Npc(id)
+            | Route::Condition(id)
+            | Route::Quest(id)
+            | Route::Map(id) => Some(id),
+            _ => None,
+        }
+    }
+
+    /// The list page a detail route belongs to; any other route is its own list.
+    pub fn list(&self) -> Route {
+        match self {
+            Route::Item(_) => Route::Items,
+            Route::Monster(_) => Route::Monsters,
+            Route::Npc(_) => Route::Npcs,
+            Route::Condition(_) => Route::Conditions,
+            Route::Quest(_) => Route::Quests,
+            Route::Map(_) => Route::Maps,
+            other => other.clone(),
+        }
+    }
+
+    /// The detail route for entity `id` of this list page, or `None` when
+    /// this is not a list page that has detail pages.
+    pub fn detail(&self, id: &str) -> Option<Route> {
+        let id = id.to_string();
+        Some(match self {
+            Route::Items => Route::Item(id),
+            Route::Monsters => Route::Monster(id),
+            Route::Npcs => Route::Npc(id),
+            Route::Conditions => Route::Condition(id),
+            Route::Quests => Route::Quest(id),
+            Route::Maps => Route::Map(id),
+            _ => return None,
+        })
+    }
+
     /// True when this route is `section` or one of its detail pages, so the
     /// nav can keep the section highlighted on a detail page.
     pub fn in_section(&self, section: &Route) -> bool {
-        let list = match self {
-            Route::Item(_) => &Route::Items,
-            Route::Monster(_) => &Route::Monsters,
-            Route::Npc(_) => &Route::Npcs,
-            Route::Condition(_) => &Route::Conditions,
-            Route::Quest(_) => &Route::Quests,
-            Route::Map(_) => &Route::Maps,
-            other => other,
-        };
-        list == section
+        self.list() == *section
     }
 }
 
@@ -200,8 +232,51 @@ mod tests {
     #[test]
     fn file_names_with_an_extension_are_not_pages() {
         // Map images are served under /maps/ next to the map pages.
-        assert_eq!(Route::parse("/maps/aidem_base_1.46b9ba22a52c109e.png"), None);
-        assert_eq!(Route::parse("/maps/aidem_base_1"), Some(Route::Map("aidem_base_1".into())));
+        assert_eq!(
+            Route::parse("/maps/aidem_base_1.46b9ba22a52c109e.png"),
+            None
+        );
+        assert_eq!(
+            Route::parse("/maps/aidem_base_1"),
+            Some(Route::Map("aidem_base_1".into()))
+        );
+    }
+
+    #[test]
+    fn detail_routes_know_their_id_and_their_list() {
+        let wolf = Route::Monster("wolf".into());
+        assert_eq!(wolf.id(), Some("wolf"));
+        assert_eq!(wolf.list(), Route::Monsters);
+        assert_eq!(Route::Monsters.id(), None);
+        assert_eq!(Route::Monsters.list(), Route::Monsters);
+        assert_eq!(Route::Credits.list(), Route::Credits);
+    }
+
+    #[test]
+    fn a_list_route_builds_its_detail_route() {
+        assert_eq!(
+            Route::Items.detail("iron_sword"),
+            Some(Route::Item("iron_sword".into()))
+        );
+        assert_eq!(
+            Route::Maps.detail("fallhaven_1"),
+            Some(Route::Map("fallhaven_1".into()))
+        );
+        // Pages without detail routes, and detail routes themselves, have none.
+        assert_eq!(Route::Calculator.detail("x"), None);
+        assert_eq!(Route::Item("a".into()).detail("b"), None);
+    }
+
+    #[test]
+    fn every_list_route_in_the_nav_with_details_round_trips() {
+        for (_, list) in NAV
+            .iter()
+            .filter(|(_, r)| !matches!(r, Route::Calculator | Route::Wayfinder))
+        {
+            let detail = list.detail("some_id").expect("list has a detail route");
+            assert_eq!(detail.list(), *list);
+            assert_eq!(Route::parse(&detail.path()), Some(detail));
+        }
     }
 
     #[test]

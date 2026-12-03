@@ -1,7 +1,9 @@
 //! Dhayavar Handbook web app.
 
 pub mod data;
+pub mod detail;
 pub mod footer;
+pub mod icon;
 pub mod listen;
 pub mod nav;
 pub mod pages;

@@ -46,7 +46,12 @@ pub struct Column<T> {
 
 impl<T: 'static> Column<T> {
     /// A text column: shown, sortable (ignoring case) and searchable.
-    pub fn text(id: &'static str, label: &'static str, width: u32, value: impl Fn(&T) -> String + 'static) -> Self {
+    pub fn text(
+        id: &'static str,
+        label: &'static str,
+        width: u32,
+        value: impl Fn(&T) -> String + 'static,
+    ) -> Self {
         let value = Rc::new(value);
         let (shown, keyed, searched) = (value.clone(), value.clone(), value);
         Column {
@@ -72,7 +77,12 @@ impl<T: 'static> Column<T> {
     /// A number column, right-aligned: shown with [`format_number`], sorted
     /// numerically and searchable by its text. NaN shows as a dash and sorts
     /// last.
-    pub fn number(id: &'static str, label: &'static str, width: u32, value: impl Fn(&T) -> f64 + 'static) -> Self {
+    pub fn number(
+        id: &'static str,
+        label: &'static str,
+        width: u32,
+        value: impl Fn(&T) -> f64 + 'static,
+    ) -> Self {
         let value = Rc::new(value);
         let (shown, keyed, searched) = (value.clone(), value.clone(), value);
         Column {
@@ -90,7 +100,12 @@ impl<T: 'static> Column<T> {
 
     /// A column drawn by `cell` (icons, links, badges). Not sortable or
     /// searchable until [`Column::sort_by`] / [`Column::search_by`] say how.
-    pub fn custom(id: &'static str, label: &'static str, width: u32, cell: impl Fn(&T) -> AnyView + 'static) -> Self {
+    pub fn custom(
+        id: &'static str,
+        label: &'static str,
+        width: u32,
+        cell: impl Fn(&T) -> AnyView + 'static,
+    ) -> Self {
         Column {
             id,
             label,
@@ -191,8 +206,14 @@ pub fn sticky_offsets(widths: &[u32], sticky: &[bool]) -> Vec<Option<u32>> {
 mod tests {
     use super::*;
 
-    const COMBAT: ColumnGroup = ColumnGroup { id: "combat", label: "Combat" };
-    const ECON: ColumnGroup = ColumnGroup { id: "economy", label: "Economy" };
+    const COMBAT: ColumnGroup = ColumnGroup {
+        id: "combat",
+        label: "Combat",
+    };
+    const ECON: ColumnGroup = ColumnGroup {
+        id: "economy",
+        label: "Economy",
+    };
 
     #[test]
     fn ungrouped_columns_are_always_visible() {
@@ -222,7 +243,10 @@ mod tests {
 
     #[test]
     fn sticky_columns_stack_from_the_left_edge() {
-        assert_eq!(sticky_offsets(&[40, 200, 80], &[true, true, false]), [Some(0), Some(40), None]);
+        assert_eq!(
+            sticky_offsets(&[40, 200, 80], &[true, true, false]),
+            [Some(0), Some(40), None]
+        );
         assert_eq!(sticky_offsets(&[40, 200], &[false, false]), [None, None]);
         assert!(sticky_offsets(&[], &[]).is_empty());
     }

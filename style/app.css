@@ -289,3 +289,37 @@ kbd {
 .data-table tr.table-empty td { height: auto; padding: 28px 12px; color: var(--ink-soft); white-space: normal; text-align: left; }
 .btn-link { font: inherit; color: var(--ink); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
 .btn-link:hover { background: var(--accent); }
+
+/* ---- icons: one cell of the shared atlas as a background ---- */
+.icon {
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+
+/* ---- list + drawer / full page ---- */
+.detail { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.detail.has-drawer { grid-template-columns: minmax(0, 1fr) minmax(18rem, 28rem); }
+/* Hidden but still laid out inside a zero-height clip, so the list keeps its
+   scroll position and sort while a full page covers it. */
+.detail-list.is-hidden { height: 0; overflow: hidden; visibility: hidden; }
+.drawer {
+  position: sticky;
+  top: 64px;
+  max-height: calc(100vh - 80px);
+  overflow: auto;
+  padding: 12px 16px 16px;
+  background: var(--white);
+  border: var(--border-heavy) solid var(--ink);
+  box-shadow: var(--shadow-lg);
+}
+.drawer:focus-visible { outline: none; }
+.detail-bar { display: flex; justify-content: space-between; gap: 12px; margin: 0 0 var(--gap); }
+.detail-full { max-width: 60rem; }
+@media (max-width: 56rem) {
+  .detail.has-drawer { grid-template-columns: minmax(0, 1fr); }
+  /* On a narrow screen the drawer covers the page instead of sharing it. */
+  .drawer { position: fixed; inset: 0; z-index: 20; max-height: none; border-width: 0; box-shadow: none; }
+}

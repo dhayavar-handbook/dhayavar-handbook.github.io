@@ -24,10 +24,11 @@ Tasks 6 ran before 5 on purpose: hostile-NPC detection needs spawn data.
 | --- | --- | --- |
 | 10 | Look, shell, spoiler gate, search palette, credits page | done; 11 browser tests + native route tests |
 | 11 | DataTable: virtualized, sortable, filterable, sticky header and first columns | done; 27 native + 10 browser tests |
+| 12 | Detail pattern (drawer + full page, one URL) and atlas icons | done; 9 + 1 browser tests, native route and icon tests |
 
-## Next: tasks 12-24
+## Next: tasks 13-24
 
-Detail pattern and icons (12), pages (13-16), calculator and optimizer (17-22), SEO and ship (23-24).
+Pages (13-16), calculator and optimizer (17-22), SEO and ship (23-24).
 
 ## Open decisions and risks
 

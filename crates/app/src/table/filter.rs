@@ -41,7 +41,11 @@ mod tests {
 
     #[test]
     fn every_word_must_match_in_any_order() {
-        let h = hay(&["iron sword weapon", "iron shield armor", "steel sword weapon"]);
+        let h = hay(&[
+            "iron sword weapon",
+            "iron shield armor",
+            "steel sword weapon",
+        ]);
         assert_eq!(filter_indices(&h, "sword iron"), [0]);
         assert_eq!(filter_indices(&h, "iron  weapon"), [0]);
     }

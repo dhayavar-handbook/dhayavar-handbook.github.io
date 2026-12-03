@@ -20,6 +20,10 @@ use std::collections::BTreeMap;
 /// Edge of one atlas cell in pixels (the game's tile size).
 pub const ICON_CELL_PX: u32 = 32;
 
+/// Width of the atlas image in cells (1024 px). Shared by the build tool that
+/// lays the atlas out and the app that scales it for display.
+pub const ATLAS_COLUMNS: u32 = 32;
+
 /// Where an icon sits in the atlas, in cells of [`ICON_CELL_PX`] pixels.
 /// Most icons are one cell; a few big monsters span 2x2 or 2x3 cells.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

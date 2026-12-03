@@ -15,15 +15,29 @@ const FALLBACK_ROWS: usize = 50;
 ///
 /// A sticky header takes room above the first row, which shifts rows down by
 /// its height; `overscan` absorbs that (it is about one row).
-pub fn window(scroll_top: f64, viewport_h: f64, row_h: f64, total: usize, overscan: usize) -> Range<usize> {
+pub fn window(
+    scroll_top: f64,
+    viewport_h: f64,
+    row_h: f64,
+    total: usize,
+    overscan: usize,
+) -> Range<usize> {
     if total == 0 {
         return 0..0;
     }
     if !(row_h.is_finite() && row_h > 0.0) {
         return 0..total.min(FALLBACK_ROWS);
     }
-    let top = if scroll_top.is_finite() { scroll_top.max(0.0) } else { 0.0 };
-    let height = if viewport_h.is_finite() { viewport_h.max(0.0) } else { 0.0 };
+    let top = if scroll_top.is_finite() {
+        scroll_top.max(0.0)
+    } else {
+        0.0
+    };
+    let height = if viewport_h.is_finite() {
+        viewport_h.max(0.0)
+    } else {
+        0.0
+    };
     // `as usize` saturates, so an absurd offset cannot wrap.
     let first = (top / row_h).floor() as usize;
     let last = ((top + height) / row_h).ceil() as usize;
@@ -41,7 +55,10 @@ mod tests {
         for total in [0, 1, 7, 100] {
             for scroll in [0.0, 5.0, 999.0, 1e9] {
                 let r = window(scroll, 300.0, 10.0, total, 5);
-                assert!(r.start <= r.end && r.end <= total, "total {total} scroll {scroll}: {r:?}");
+                assert!(
+                    r.start <= r.end && r.end <= total,
+                    "total {total} scroll {scroll}: {r:?}"
+                );
             }
         }
         // Scrolled far past the end: empty, at the end, not a panic.
@@ -75,9 +92,19 @@ mod tests {
 
     #[test]
     fn unusable_inputs_stay_in_bounds() {
-        for (scroll, view, row_h) in [(f64::NAN, 100.0, 10.0), (-50.0, 100.0, 10.0), (0.0, f64::NAN, 10.0), (0.0, 100.0, 0.0), (0.0, 100.0, -3.0), (0.0, 100.0, f64::NAN)] {
+        for (scroll, view, row_h) in [
+            (f64::NAN, 100.0, 10.0),
+            (-50.0, 100.0, 10.0),
+            (0.0, f64::NAN, 10.0),
+            (0.0, 100.0, 0.0),
+            (0.0, 100.0, -3.0),
+            (0.0, 100.0, f64::NAN),
+        ] {
             let r = window(scroll, view, row_h, 1900, 5);
-            assert!(r.start <= r.end && r.end <= 1900, "{scroll} {view} {row_h}: {r:?}");
+            assert!(
+                r.start <= r.end && r.end <= 1900,
+                "{scroll} {view} {row_h}: {r:?}"
+            );
             assert!(r.len() <= 200, "{scroll} {view} {row_h}: {} rows", r.len());
         }
     }

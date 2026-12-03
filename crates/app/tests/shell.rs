@@ -411,6 +411,7 @@ async fn clicking_an_internal_link_navigates_without_reloading() {
     js_sys::Reflect::set(&window(), &"__marker".into(), &marker.into()).unwrap();
     page.q("footer a[href=\"/credits\"]").unwrap().click();
     tick().await;
+    tick().await;
     assert_eq!(window().location().pathname().unwrap(), "/credits");
     assert!(page.text("main h1").to_lowercase().contains("credits"));
     let kept = js_sys::Reflect::get(&window(), &"__marker".into()).unwrap();

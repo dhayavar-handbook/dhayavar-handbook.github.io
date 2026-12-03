@@ -36,9 +36,21 @@ pub struct SortState {
 /// table's own order.
 pub fn next_sort(current: Option<SortState>, clicked: usize) -> Option<SortState> {
     match current {
-        Some(SortState { column, dir: Dir::Asc }) if column == clicked => Some(SortState { column, dir: Dir::Desc }),
-        Some(SortState { column, dir: Dir::Desc }) if column == clicked => None,
-        _ => Some(SortState { column: clicked, dir: Dir::Asc }),
+        Some(SortState {
+            column,
+            dir: Dir::Asc,
+        }) if column == clicked => Some(SortState {
+            column,
+            dir: Dir::Desc,
+        }),
+        Some(SortState {
+            column,
+            dir: Dir::Desc,
+        }) if column == clicked => None,
+        _ => Some(SortState {
+            column: clicked,
+            dir: Dir::Asc,
+        }),
     }
 }
 
@@ -122,22 +134,43 @@ mod tests {
 
     #[test]
     fn text_ignores_case() {
-        let keys = [SortKey::text("banana"), SortKey::text("Apple"), SortKey::text("cherry")];
+        let keys = [
+            SortKey::text("banana"),
+            SortKey::text("Apple"),
+            SortKey::text("cherry"),
+        ];
         assert_eq!(sort_indices(vec![0, 1, 2], &keys, Dir::Asc), [1, 0, 2]);
     }
 
     #[test]
     fn equal_keys_keep_their_order_in_both_directions() {
         let keys = nums(&[1.0, 2.0, 1.0, 2.0]);
-        assert_eq!(sort_indices(vec![0, 1, 2, 3], &keys, Dir::Asc), [0, 2, 1, 3]);
-        assert_eq!(sort_indices(vec![0, 1, 2, 3], &keys, Dir::Desc), [1, 3, 0, 2]);
+        assert_eq!(
+            sort_indices(vec![0, 1, 2, 3], &keys, Dir::Asc),
+            [0, 2, 1, 3]
+        );
+        assert_eq!(
+            sort_indices(vec![0, 1, 2, 3], &keys, Dir::Desc),
+            [1, 3, 0, 2]
+        );
     }
 
     #[test]
     fn missing_and_nan_go_last_whichever_way() {
-        let keys = [SortKey::Num(2.0), SortKey::Missing, SortKey::Num(f64::NAN), SortKey::Num(1.0)];
-        assert_eq!(sort_indices(vec![0, 1, 2, 3], &keys, Dir::Asc), [3, 0, 1, 2]);
-        assert_eq!(sort_indices(vec![0, 1, 2, 3], &keys, Dir::Desc), [0, 3, 1, 2]);
+        let keys = [
+            SortKey::Num(2.0),
+            SortKey::Missing,
+            SortKey::Num(f64::NAN),
+            SortKey::Num(1.0),
+        ];
+        assert_eq!(
+            sort_indices(vec![0, 1, 2, 3], &keys, Dir::Asc),
+            [3, 0, 1, 2]
+        );
+        assert_eq!(
+            sort_indices(vec![0, 1, 2, 3], &keys, Dir::Desc),
+            [0, 3, 1, 2]
+        );
     }
 
     #[test]

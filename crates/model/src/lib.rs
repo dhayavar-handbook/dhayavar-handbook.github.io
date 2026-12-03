@@ -13,7 +13,7 @@ pub mod search;
 pub use actors::*;
 pub use blob::{BlobError, BlobKind, Manifest, ManifestFile};
 pub use conditions::*;
-pub use dataset::{Dataset, IconCell, ICON_CELL_PX};
+pub use dataset::{Dataset, IconCell, ATLAS_COLUMNS, ICON_CELL_PX};
 pub use ids::*;
 pub use items::*;
 pub use maps::*;

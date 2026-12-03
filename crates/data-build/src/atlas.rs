@@ -40,7 +40,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 /// Width of the atlas in cells (1024 pixels).
-pub const ATLAS_COLUMNS: u16 = 32;
+pub const ATLAS_COLUMNS: u16 = dhayavar_model::ATLAS_COLUMNS as u16;
 
 /// Sheets whose sprites are bigger than one cell: (sheet, width, height) in
 /// cells. From the old site's `Icon.jsx` (`custom`), plus `monsters_1x2`

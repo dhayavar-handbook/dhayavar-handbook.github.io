@@ -43,7 +43,10 @@ struct Placed {
 
 /// One row's text for the filter: every searchable column, lowercase.
 fn haystack<T>(columns: &[Column<T>], row: &T) -> String {
-    let parts: Vec<String> = columns.iter().filter_map(|c| c.search.as_ref().map(|f| f(row))).collect();
+    let parts: Vec<String> = columns
+        .iter()
+        .filter_map(|c| c.search.as_ref().map(|f| f(row)))
+        .collect();
     parts.join(" ").to_lowercase()
 }
 
@@ -82,7 +85,13 @@ where
 {
     let meta: Vec<Meta> = columns
         .iter()
-        .map(|c| Meta { label: c.label, width: c.width, sticky: c.sticky, align: c.align, sortable: c.sort_key.is_some() })
+        .map(|c| Meta {
+            label: c.label,
+            width: c.width,
+            sticky: c.sticky,
+            align: c.align,
+            sortable: c.sort_key.is_some(),
+        })
         .collect();
     let group_of: Vec<Option<ColumnGroup>> = columns.iter().map(|c| c.group).collect();
     let groups = distinct_groups(&group_of);
@@ -102,7 +111,12 @@ where
             let widths: Vec<u32> = shown.iter().map(|&i| meta[i].width).collect();
             let sticky: Vec<bool> = shown.iter().map(|&i| meta[i].sticky).collect();
             let lefts = sticky_offsets(&widths, &sticky);
-            shown.iter().zip(widths).zip(lefts).map(|((&index, width), left)| Placed { index, width, left }).collect::<Vec<_>>()
+            shown
+                .iter()
+                .zip(widths)
+                .zip(lefts)
+                .map(|((&index, width), left)| Placed { index, width, left })
+                .collect::<Vec<_>>()
         })
     };
 
@@ -118,19 +132,39 @@ where
 
     // Filter text per row (depends on the rows only), then the rows to show,
     // as indices into `rows`, filtered and sorted.
-    let haystacks = Memo::new(move |_| rows.with(|rows| columns.with_value(|cols| rows.iter().map(|r| haystack(cols, r)).collect::<Vec<String>>())));
+    let haystacks = Memo::new(move |_| {
+        rows.with(|rows| {
+            columns.with_value(|cols| {
+                rows.iter()
+                    .map(|r| haystack(cols, r))
+                    .collect::<Vec<String>>()
+            })
+        })
+    });
     let order = Memo::new(move |_| {
         let kept = haystacks.with(|h| filter.with(|q| filter_indices(h, q)));
-        let Some(SortState { column, dir }) = sort.get() else { return kept };
+        let Some(SortState { column, dir }) = sort.get() else {
+            return kept;
+        };
         let keys = rows.with(|rows| {
-            columns.with_value(|cols| match cols.get(column).and_then(|c| c.sort_key.clone()) {
-                Some(key) => rows.iter().map(|r| key(r)).collect::<Vec<SortKey>>(),
-                None => Vec::new(),
-            })
+            columns.with_value(
+                |cols| match cols.get(column).and_then(|c| c.sort_key.clone()) {
+                    Some(key) => rows.iter().map(|r| key(r)).collect::<Vec<SortKey>>(),
+                    None => Vec::new(),
+                },
+            )
         });
         sort_indices(kept, &keys, dir)
     });
-    let in_view = Memo::new(move |_| window(scroll_top.get(), viewport_h.get(), row_h, order.with(Vec::len), overscan));
+    let in_view = Memo::new(move |_| {
+        window(
+            scroll_top.get(),
+            viewport_h.get(),
+            row_h,
+            order.with(Vec::len),
+            overscan,
+        )
+    });
 
     // Measure the scroll box, and keep measuring: it grows and shrinks with the
     // number of rows and with the window.
@@ -237,8 +271,19 @@ where
         }
     };
 
-    let col_widths = move || layout.with(|l| l.iter().map(|p| view! { <col style=format!("width:{}px", p.width)/> }.into_any()).collect_view());
-    let table_width = move || format!("width:{}px", layout.with(|l| l.iter().map(|p| p.width).sum::<u32>()));
+    let col_widths = move || {
+        layout.with(|l| {
+            l.iter()
+                .map(|p| view! { <col style=format!("width:{}px", p.width)/> }.into_any())
+                .collect_view()
+        })
+    };
+    let table_width = move || {
+        format!(
+            "width:{}px",
+            layout.with(|l| l.iter().map(|p| p.width).sum::<u32>())
+        )
+    };
 
     let body = move || {
         let placed = layout.get();
@@ -247,7 +292,11 @@ where
         if total == 0 {
             let filtering = filter.with(|q| !q.trim().is_empty());
             let has_rows = rows.with(|r| !r.is_empty());
-            let text = if has_rows && filtering { format!("No rows match “{}”.", filter.get_untracked().trim()) } else { empty_message.clone() };
+            let text = if has_rows && filtering {
+                format!("No rows match “{}”.", filter.get_untracked().trim())
+            } else {
+                empty_message.clone()
+            };
             let clear = (has_rows && filtering).then(|| view! { <button type="button" class="btn-link" on:click=move |_| filter.set(String::new())>"Clear filter"</button> });
             return view! {
                 <tr class="table-empty" data-empty>
@@ -263,7 +312,14 @@ where
                 view! { <tr class="spacer" aria-hidden="true" style=format!("height:{height}px")><td colspan=n_cols.to_string()></td></tr> }
             })
         };
-        let shown: Vec<(usize, usize)> = order.with(|o| o[range.clone()].iter().copied().enumerate().map(|(i, orig)| (range.start + i, orig)).collect());
+        let shown: Vec<(usize, usize)> = order.with(|o| {
+            o[range.clone()]
+                .iter()
+                .copied()
+                .enumerate()
+                .map(|(i, orig)| (range.start + i, orig))
+                .collect()
+        });
         let row_views = rows.with(|rows| {
             columns.with_value(|cols| {
                 shown
