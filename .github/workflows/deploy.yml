@@ -1,28 +1,21 @@
 name: deploy
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
-    inputs:
-      production:
-        description: "Deploy to production (otherwise a preview deploy)"
-        type: boolean
-        default: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    env:
-      NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
-      NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
     steps:
-      # actions/checkout cannot fetch into a SHA-256 repository, so check out by hand.
-      - name: Check out (SHA-256 repository)
-        run: |
-          git init --object-format=sha256 .
-          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
-          git fetch --depth=1 origin "${{ github.sha }}"
-          git checkout --detach FETCH_HEAD
+      - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
@@ -36,10 +29,20 @@ jobs:
         run: cargo xtask site --fetch
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: Deploy
-        run: |
-          if [ "${{ github.event_name }}" = "push" ] || [ "${{ inputs.production }}" = "true" ]; then
-            npx --yes netlify-cli@latest deploy --prod --dir dist
-          else
-            npx --yes netlify-cli@latest deploy --dir dist
-          fi
+      # GitHub Pages has no rewrite rules: it serves 404.html for unknown paths, so deep links
+      # such as /monsters/wolf load the app shell from there (with a 404 status).
+      - name: Single-page-app fallback
+        run: cp dist/index.html dist/404.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
