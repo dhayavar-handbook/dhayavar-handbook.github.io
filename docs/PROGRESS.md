@@ -26,9 +26,20 @@ Tasks 6 ran before 5 on purpose: hostile-NPC detection needs spawn data.
 | 11 | DataTable: virtualized, sortable, filterable, sticky header and first columns | done; 27 native + 10 browser tests |
 | 12 | Detail pattern (drawer + full page, one URL) and atlas icons | done; 9 + 1 browser tests, native route and icon tests |
 
-## Next: tasks 13-24
+## Phase C: pages (tasks 13-16)
 
-Pages (13-16), calculator and optimizer (17-22), SEO and ship (23-24).
+| Task | What | Result |
+| --- | --- | --- |
+| 13 | Home, Items, Monsters; effect sentences; `/categories` redirect | done; 8 native effect tests, 9 browser tests |
+| 14 | NPCs, Conditions, Quests; lane layout for quest graphs | done; 6 native lane tests, 9 browser tests |
+| 15 | Maps: pan/zoom viewport, world map with panel, search and cave markers, local map with markers and `?focus=` | done; 11 native tests, 9 browser tests |
+| 16 | Wayfinder | not started |
+
+Not yet looked at against the real data in a browser: the 567-map overworld (speed), quest graphs with many lanes, the Potions tab (assumes category id `potion`). A manual-test server recipe: `trunk build --dist <dir>` plus a static server that serves `dist/data` and `dist/maps` and falls back to `index.html`.
+
+## Next: tasks 16-24
+
+Wayfinder (16), calculator and optimizer (17-22), SEO and ship (23-24).
 
 ## Open decisions and risks
 
@@ -37,7 +48,7 @@ Pages (13-16), calculator and optimizer (17-22), SEO and ship (23-24).
 - **WASM size is unmeasured**: `trunk` cannot fetch `wasm-opt` on Windows ARM64 (see README setup).
 - **311 quest stages have no inferable prerequisite** (113 set by ungated NPC conversations, 74 by map scripts, 44 never set by dialogue). The quest page shows who or what sets them.
 - Map areas outside the world-map families show a readable id as their name; hand-written names are not provided.
-- `render_segment` (composing the world map from per-map images) is deferred to task 15.
+- The world map is composed in the browser from per-map images (task 15), so `render_segment` was not needed; there is no pre-rendered world image.
 - Licence for this repo and for the game's data and art is undecided; the repo is private. `SITE_URL` is unknown (needed for canonical URLs and the sitemap).
 
 Deferred review findings (all tasks) are collected for the final whole-branch review.
