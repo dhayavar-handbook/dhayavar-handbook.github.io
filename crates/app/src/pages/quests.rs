@@ -13,6 +13,7 @@ use dhayavar_model::{Dataset, Need, Quest, QuestIdx, StageNode};
 use leptos::prelude::*;
 use std::collections::BTreeSet;
 use std::rc::Rc;
+use wasm_bindgen::JsCast;
 
 /// Rows kept visible at each end of a folded run.
 const KEEP: usize = 2;
@@ -113,6 +114,8 @@ fn QuestBody(ds: Rc<Dataset>, idx: QuestIdx) -> impl IntoView {
         .max()
         .map_or(1, |m| u32::from(m) + 1);
     let opened = RwSignal::new(BTreeSet::<usize>::new());
+    // The branch the page is focused on, if any.
+    let focus = RwSignal::new(None::<u32>);
     let ds = StoredValue::new_local(ds);
     let rows = StoredValue::new(rows);
     let graph = quest.graph.clone();
@@ -142,7 +145,7 @@ fn QuestBody(ds: Rc<Dataset>, idx: QuestIdx) -> impl IntoView {
             }
             let row = rows[i].clone();
             let node = graph.nodes[row.node as usize].clone();
-            out.push(stage_view(ds, text, idx, row, node, lanes));
+            out.push(stage_view(ds, text, idx, row, node, lanes, focus));
             i += 1;
         }
         out
@@ -151,11 +154,17 @@ fn QuestBody(ds: Rc<Dataset>, idx: QuestIdx) -> impl IntoView {
     view! {
         <p class="detail-bar"><a class="btn-link" href=Route::Quests.path()>"← Back to Quests"</a></p>
         <h1>{quest.name.clone()}</h1>
-        <div class="quest-graph" data-quest-graph style=format!("--lane-w:{LANE_W}px")>{body}</div>
+        <p class="branch-bar" data-branch-bar hidden=move || focus.get().is_none()>
+            "Showing one branch. "
+            <button type="button" class="btn-link" data-branch-clear on:click=move |_| focus.set(None)>"Show all stages"</button>
+        </p>
+        <div class="quest-graph" data-quest-graph class:is-focused=move || focus.get().is_some() style=format!("--lane-w:{LANE_W}px")>{body}</div>
     }
 }
 
-/// One stage: the gutter with its connectors, and the card.
+/// One stage: the gutter with its connectors, and the card. Clicking a
+/// connector, the node or the card focuses the stage's branch: the other
+/// stages shrink and fade, the branch stays as it is.
 fn stage_view(
     ds: StoredValue<Rc<Dataset>, LocalStorage>,
     text: crate::data::TextResource,
@@ -163,34 +172,52 @@ fn stage_view(
     row: LaneRow,
     node: StageNode,
     lanes: u32,
+    focus: RwSignal<Option<u32>>,
 ) -> AnyView {
     let x = |lane: u8| u32::from(lane) * LANE_W + LANE_W / 2;
     let me = x(row.lane);
     let mut shapes = Vec::new();
-    let line = |x1: u32, y1: u32, x2: u32, y2: u32, lane: u8| {
-        view! { <line class=format!("lane-{}", lane % 4) x1=x1 y1=y1 x2=x2 y2=y2/> }.into_any()
+    let dimmed = move |branch: u32| focus.get().is_some_and(|f| f != branch);
+    let toggle = move |branch: u32| focus.update(|f| *f = if *f == Some(branch) { None } else { Some(branch) });
+    // A drawn line plus a wide invisible copy that takes the clicks.
+    let line = move |x1: u32, y1: u32, x2: u32, y2: u32, lane: u8, branch: u32| {
+        view! {
+            <g class="conn" data-branch=branch class:dim=move || dimmed(branch)>
+                <line class=format!("lane-{}", lane % 4) x1=x1 y1=y1 x2=x2 y2=y2/>
+                <line class="hit" x1=x1 y1=y1 x2=x2 y2=y2 on:click=move |_| toggle(branch)/>
+            </g>
+        }
+        .into_any()
     };
-    let curve = |from: (u32, u32), to: (u32, u32), lane: u8| {
+    let curve = move |from: (u32, u32), to: (u32, u32), lane: u8, branch: u32| {
         let d = format!("M{} {} C{} {},{} {},{} {}", from.0, from.1, from.0, (from.1 + to.1) / 2, to.0, (from.1 + to.1) / 2, to.0, to.1);
-        view! { <path class=format!("lane-{}", lane % 4) d=d fill="none"/> }.into_any()
+        view! {
+            <g class="conn" data-branch=branch class:dim=move || dimmed(branch)>
+                <path class=format!("lane-{}", lane % 4) d=d.clone() fill="none"/>
+                <path class="hit" d=d fill="none" on:click=move |_| toggle(branch)/>
+            </g>
+        }
+        .into_any()
     };
+    let b = &row.branch;
     if row.top {
-        shapes.push(line(me, 0, me, 50, row.lane));
+        shapes.push(line(me, 0, me, 50, row.lane, b.node));
     }
     if row.bottom {
-        shapes.push(line(me, 50, me, 100, row.lane));
+        shapes.push(line(me, 50, me, 100, row.lane, b.node));
     }
-    for &l in &row.pass {
-        shapes.push(line(x(l), 0, x(l), 100, l));
+    for (&l, &br) in row.pass.iter().zip(&b.pass) {
+        shapes.push(line(x(l), 0, x(l), 100, l, br));
     }
-    for &l in &row.fork_to {
-        shapes.push(curve((me, 50), (x(l), 100), l));
+    for (&l, &br) in row.fork_to.iter().zip(&b.fork_to) {
+        shapes.push(curve((me, 50), (x(l), 100), l, br));
     }
-    for &l in &row.merge_from {
-        shapes.push(curve((x(l), 0), (me, 50), l));
+    for (&l, &br) in row.merge_from.iter().zip(&b.merge_from) {
+        shapes.push(curve((x(l), 0), (me, 50), l, br));
     }
     let width = lanes * LANE_W;
     let node_left = u32::from(row.lane) * LANE_W + LANE_W / 2 - 7;
+    let branch = b.node;
 
     let story = move || match text.get() {
         None => "…".to_string(),
@@ -207,21 +234,35 @@ fn stage_view(
     let has_set_by = node.set_by.iter().any(|s| s.actor.is_some());
     let needs = ds.with_value(|ds| node.needs.iter().filter_map(|n| need_line(ds, n)).collect::<Vec<_>>());
     let end = node.finishes;
+    // A click on the card focuses its branch, unless it landed on a link or button.
+    let on_card = move |ev: web_sys::MouseEvent| {
+        let on_control = ev
+            .target()
+            .and_then(|t| t.dyn_into::<web_sys::Element>().ok())
+            .is_some_and(|e| e.closest("a, button").ok().flatten().is_some());
+        if !on_control {
+            toggle(branch);
+        }
+    };
     view! {
-        <div class="stage-row" data-stage data-end=end.to_string()>
+        <div class="stage-row" data-stage data-end=end.to_string() data-branch=branch class:dim=move || dimmed(branch)>
             <div class="stage-gutter" style=format!("width:{width}px")>
                 <svg viewBox=format!("0 0 {width} 100") preserveAspectRatio="none" aria-hidden="true">{shapes}</svg>
-                <span class=format!("stage-node lane-{}", row.lane % 4) class:is-end=end style=format!("left:{node_left}px")></span>
+                <button type="button" class=format!("stage-node lane-{}", row.lane % 4) class:is-end=end style=format!("left:{node_left}px")
+                    aria-label="Focus this branch" aria-pressed=move || (focus.get() == Some(branch)).to_string()
+                    on:click=move |_| toggle(branch)></button>
             </div>
-            <div class=format!("stage-card lane-{}", row.lane % 4)>
+            <div class=format!("stage-card lane-{}", row.lane % 4) on:click=on_card>
                 {end.then(|| view! { <span class="badge badge-end">"END"</span> })}
                 <p class="stage-text">{story}</p>
-                {has_set_by.then(|| view! { <p class="stage-meta">"Set by"</p><ul class="stage-list">{set_by}</ul> })}
-                {(!needs.is_empty()).then(|| view! {
-                    <p class="stage-meta">"Needs"</p>
-                    <ul class="stage-list">{needs.into_iter().map(|n| view! { <li>{n}</li> }).collect_view()}</ul>
-                })}
-                {(node.xp > 0).then(|| view! { <p class="stage-xp">{format!("XP {}", node.xp)}</p> })}
+                <div class="stage-more">
+                    {has_set_by.then(|| view! { <p class="stage-meta">"Set by"</p><ul class="stage-list">{set_by}</ul> })}
+                    {(!needs.is_empty()).then(|| view! {
+                        <p class="stage-meta">"Needs"</p>
+                        <ul class="stage-list">{needs.into_iter().map(|n| view! { <li>{n}</li> }).collect_view()}</ul>
+                    })}
+                    {(node.xp > 0).then(|| view! { <p class="stage-xp">{format!("XP {}", node.xp)}</p> })}
+                </div>
             </div>
         </div>
     }

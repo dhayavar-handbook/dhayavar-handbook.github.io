@@ -287,3 +287,71 @@ async fn unknown_quest_is_not_found() {
     let page = open("/quests/nope").await;
     assert!(page.text("main").to_lowercase().contains("not found"));
 }
+
+// ---- Quest branch focus ----
+
+fn dimmed(page: &Page) -> Vec<bool> {
+    page.all("[data-stage]")
+        .iter()
+        .map(|r| r.class_list().contains("dim"))
+        .collect()
+}
+
+/// SVG elements are not `HtmlElement`s, so `click()` does not apply: dispatch the event.
+fn click_svg(el: &HtmlElement) {
+    el.dispatch_event(&web_sys::Event::new("click").unwrap()).unwrap();
+}
+
+#[wasm_bindgen_test]
+async fn quest_graph_starts_with_no_branch_focused() {
+    let page = open("/quests/lost_ring").await;
+    assert_eq!(dimmed(&page), [false, false, false]);
+    assert!(page.q("[data-branch-bar]").unwrap().has_attribute("hidden"));
+}
+
+#[wasm_bindgen_test]
+async fn clicking_a_stage_card_shrinks_the_other_branches_and_a_second_click_restores() {
+    let page = open("/quests/lost_ring").await;
+    // Stages 10 and 20 share a branch; stage 30 forks off it.
+    let cards = page.all("[data-stage] .stage-card");
+    cards[2].click();
+    tick().await;
+    assert_eq!(dimmed(&page), [true, true, false]);
+    assert!(!page.q("[data-branch-bar]").unwrap().has_attribute("hidden"));
+    assert!(page.q("[data-quest-graph]").unwrap().class_list().contains("is-focused"));
+    // The dimmed stages are shrunk, not removed: their text is still there.
+    assert!(page.text("[data-quest-graph]").contains("Find the ring."));
+    cards[2].click();
+    tick().await;
+    assert_eq!(dimmed(&page), [false, false, false]);
+}
+
+#[wasm_bindgen_test]
+async fn clicking_a_node_or_a_connector_focuses_that_branch() {
+    let page = open("/quests/lost_ring").await;
+    page.all("[data-stage] .stage-node")[0].click();
+    tick().await;
+    assert_eq!(dimmed(&page), [false, false, true], "the first stage's branch holds stages 10 and 20");
+    page.q("[data-branch-clear]").unwrap().click();
+    tick().await;
+    assert_eq!(dimmed(&page), [false, false, false]);
+    // A connector: the last row's line into stage 30 belongs to stage 30's branch.
+    let hit = page.all("[data-stage]")[2].query_selector(".hit").unwrap().unwrap();
+    click_svg(&hit.unchecked_into());
+    tick().await;
+    assert_eq!(dimmed(&page), [true, true, false]);
+}
+
+#[wasm_bindgen_test]
+async fn clicking_a_link_inside_a_card_does_not_change_the_focus() {
+    let page = open("/quests/lost_ring").await;
+    page.all("[data-stage] .stage-card")[0].click();
+    tick().await;
+    assert_eq!(dimmed(&page), [false, false, true]);
+    let before = dimmed(&page);
+    if let Some(link) = page.q("[data-stage] .stage-card a") {
+        link.click();
+        tick().await;
+        assert_eq!(dimmed(&page), before);
+    }
+}

@@ -441,6 +441,25 @@ kbd {
 .stage-list { margin: 0; padding-left: 1.2em; }
 .stage-xp { margin: 6px 0 0; font-weight: bold; }
 .stage-fold { padding: 8px 0 8px calc(var(--lane-w) + 12px); }
+/* Branch focus: clicking a connector, node or card shrinks and fades the other branches. */
+.stage-gutter svg { pointer-events: none; }
+.stage-gutter line.hit, .stage-gutter path.hit { stroke: transparent; stroke-width: 16; pointer-events: stroke; cursor: pointer; }
+.stage-gutter .conn { transition: opacity 0.15s; }
+.stage-gutter .conn.dim { opacity: 0.25; }
+.stage-node { padding: 0; cursor: pointer; transition: opacity 0.15s, transform 0.15s; }
+.stage-node:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.stage-card { cursor: pointer; transition: opacity 0.15s; }
+.stage-row.dim .stage-gutter { min-height: 30px; }
+.stage-row.dim .stage-node { opacity: 0.4; transform: scale(0.7); }
+.stage-row.dim .stage-card { opacity: 0.45; margin: 2px 0; padding: 2px 10px; box-shadow: none; }
+.stage-row.dim .stage-text { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.85em; }
+.stage-row.dim .stage-more, .stage-row.dim .badge-end { display: none; }
+.stage-row.dim .stage-card:hover { opacity: 0.8; }
+.quest-graph.is-focused .stage-row:not(.dim) .stage-card.lane-1 { box-shadow: 4px 4px 0 var(--lane-1); }
+.quest-graph.is-focused .stage-row:not(.dim) .stage-card.lane-2 { box-shadow: 4px 4px 0 var(--lane-2); }
+.quest-graph.is-focused .stage-row:not(.dim) .stage-card.lane-3 { box-shadow: 4px 4px 0 var(--lane-3); }
+.branch-bar { margin: 8px 0 0; font-weight: bold; }
+.branch-bar[hidden] { display: none; }
 
 /* ---- maps ---- */
 .maps-layout { display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: 16px; align-items: start; }
