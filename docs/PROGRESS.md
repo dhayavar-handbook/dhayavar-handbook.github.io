@@ -37,16 +37,18 @@ Tasks 6 ran before 5 on purpose: hostile-NPC detection needs spawn data.
 
 Owner has started manual testing on the real data (world map panning and local map markers reviewed; fixes above). Still unchecked: overworld speed with 567 images, quest graphs with many lanes, the Potions tab (assumes category id `potion`). Manual-test recipe: `trunk build --dist <dir>` plus a static server that serves `dist/data` and `dist/maps` and falls back to `index.html`.
 
-## Shipped early: Netlify deploy (part of task 24)
+## Shipped early: GitHub Pages deploy (part of task 24)
 
-The site is live at https://dhayavar-handbook.netlify.app (owner checked it, 2026-12-03). It was shipped ahead of tasks 16-23 on purpose, with the calculator and Wayfinder hidden from the nav and the Home tiles (their routes still parse; put the two `NAV` entries in `crates/game-logic/src/routes.rs` and the Home tile back when they ship).
+The site is live at https://dhayavar-handbook.github.io/ (owner checked it, 2026-12-03). It was shipped ahead of tasks 16-23 on purpose, with the calculator and Wayfinder hidden from the nav and the Home tiles (their routes still parse; put the two `NAV` entries in `crates/game-logic/src/routes.rs` and the Home tile back when they ship).
 
-- `netlify.toml`: publishes `dist/`, rewrites unknown paths to `index.html` (status 200), `application/wasm` for `.wasm`, immutable caching for hashed files and `/data/*`, `no-cache` for `index.html`, `manifest.json` and `maps.json`, basic security headers.
-- `.github/workflows/deploy.yml`: every push to `main` runs `cargo xtask site --fetch` and `netlify deploy --prod --dir dist` (5m44s on the first run). Secrets `NETLIFY_AUTH_TOKEN` and `NETLIFY_SITE_ID` are set on the repo. Manual dispatch deploys a preview unless `production` is ticked.
-- The repository uses SHA-256 git objects, which `actions/checkout` cannot fetch, so both workflows check out by hand. This was also why `ci` failed before.
-- Checked on the live site with `curl`: deep link `/monsters/wolf` returns 200, `.wasm` is `application/wasm` and brotli-compressed, the gzip data blob is served raw and its size matches the manifest (no double compression).
+- `.github/workflows/deploy.yml`: every push to `main` (and manual dispatch) runs `cargo xtask site --fetch`, copies `index.html` to `404.html` as the single-page-app fallback, and deploys `dist/` with the Pages actions (about 3 minutes). Repository setting: Pages source is GitHub Actions.
+- Checked on the live site with `curl`: `.wasm` is `application/wasm` and gzip-compressed (376 KB transferred), the gzip data blob is served raw and its size matches the manifest (no double compression), map images load.
+- Pages limits: every file is served with `Cache-Control: max-age=600` (no long-lived caching), no brotli, and unknown paths and deep links such as `/monsters/wolf` return the app shell with HTTP status 404. Prerendering (task 23) is the real fix for the status.
+- This repository is the only working repository; it uses SHA-1 objects.
 
-Still open from task 24: nightly rebuild when the upstream game version changes, `budget::check` and its tests, first-load size and time on a throttled connection, the sticky-header check, a `/maps/*` immutable cache rule, and recording Lighthouse numbers. Unknown paths return the app shell, not a real 404, until task 23. The Netlify token used for the first deploy was pasted into a chat: revoke it and replace the secret.
+Still open from task 24: nightly rebuild when the upstream game version changes, `budget::check` and its tests, first-load size and time on a throttled connection, the sticky-header check, and recording Lighthouse numbers.
+
+Quest log revisions: stage cards take their border colour from the branch lane.
 
 ## Next: tasks 16-24
 
@@ -54,7 +56,7 @@ Wayfinder (16), calculator and optimizer (17-22), prerendering and SEO (23), and
 
 ## Open decisions and risks
 
-- **Map images are 640 MB** (585 MB full size, 55 MB previews) as lossless PNG. **Decision (owner, 2026-12-03): stay with lossless PNG for now and change only if Netlify enforces a limit.** Measured on 34 sample maps (extrapolated to all 1,324): lossless indexed PNG is impossible (3,900-117,000 colours per map); 256-colour lossy PNG is 21% (~125 MB) but loses small accents such as green sprouts; JPEG q80 (what the old site used) is 37% (~215 MB), q90 56% (~330 MB), q95 82%, with colours kept and slightly softer edges; lossless WebP is 1.9-2.8x larger than PNG. If a limit bites: JPEG q80 (flatten the few maps with semi-transparent pixels onto a background colour; bump `RENDER_VERSION`).
+- **Map images are 640 MB** (585 MB full size, 55 MB previews) as lossless PNG. **Decision (owner, 2026-12-03): stay with lossless PNG for now and change only if GitHub Pages enforces a limit (1 GB site size).** Measured on 34 sample maps (extrapolated to all 1,324): lossless indexed PNG is impossible (3,900-117,000 colours per map); 256-colour lossy PNG is 21% (~125 MB) but loses small accents such as green sprouts; JPEG q80 (what the old site used) is 37% (~215 MB), q90 56% (~330 MB), q95 82%, with colours kept and slightly softer edges; lossless WebP is 1.9-2.8x larger than PNG. If a limit bites: JPEG q80 (flatten the few maps with semi-transparent pixels onto a background colour; bump `RENDER_VERSION`).
 - **First visit is ~2.25 MB before any WASM**, against the ~1 MB budget. The icon atlas is 1.97 MB of it.
 - **WASM size is unmeasured**: `trunk` cannot fetch `wasm-opt` on Windows ARM64 (see README setup).
 - **311 quest stages have no inferable prerequisite** (113 set by ungated NPC conversations, 74 by map scripts, 44 never set by dialogue). The quest page shows who or what sets them.
