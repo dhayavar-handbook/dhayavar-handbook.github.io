@@ -32,7 +32,7 @@ Pages (13-16), calculator and optimizer (17-22), SEO and ship (23-24).
 
 ## Open decisions and risks
 
-- **Map images are 640 MB** (585 MB full size, 55 MB previews) as lossless PNG; lossless WebP was 1.9-2.8x larger. Needs a decision before tasks 15 and 24 (downscale, tile, lossy, or serve from elsewhere).
+- **Map images are 640 MB** (585 MB full size, 55 MB previews) as lossless PNG. **Decision (owner, 2026-12-03): stay with lossless PNG for now and change only if Netlify enforces a limit.** Measured on 34 sample maps (extrapolated to all 1,324): lossless indexed PNG is impossible (3,900-117,000 colours per map); 256-colour lossy PNG is 21% (~125 MB) but loses small accents such as green sprouts; JPEG q80 (what the old site used) is 37% (~215 MB), q90 56% (~330 MB), q95 82%, with colours kept and slightly softer edges; lossless WebP is 1.9-2.8x larger than PNG. If a limit bites: JPEG q80 (flatten the few maps with semi-transparent pixels onto a background colour; bump `RENDER_VERSION`).
 - **First visit is ~2.25 MB before any WASM**, against the ~1 MB budget. The icon atlas is 1.97 MB of it.
 - **WASM size is unmeasured**: `trunk` cannot fetch `wasm-opt` on Windows ARM64 (see README setup).
 - **311 quest stages have no inferable prerequisite** (113 set by ungated NPC conversations, 74 by map scripts, 44 never set by dialogue). The quest page shows who or what sets them.
