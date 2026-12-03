@@ -329,9 +329,9 @@ async fn clicking_a_stage_card_shrinks_the_other_branches_and_a_second_click_res
 #[wasm_bindgen_test]
 async fn clicking_a_node_or_a_connector_focuses_that_branch() {
     let page = open("/quests/lost_ring").await;
-    page.all("[data-stage] .stage-node")[0].click();
+    page.all("[data-stage] .stage-node")[2].click();
     tick().await;
-    assert_eq!(dimmed(&page), [false, false, true], "the first stage's branch holds stages 10 and 20");
+    assert_eq!(dimmed(&page), [true, true, false], "stage 30 forked off and has no branch of its own below it");
     page.q("[data-branch-clear]").unwrap().click();
     tick().await;
     assert_eq!(dimmed(&page), [false, false, false]);
@@ -345,13 +345,27 @@ async fn clicking_a_node_or_a_connector_focuses_that_branch() {
 #[wasm_bindgen_test]
 async fn clicking_a_link_inside_a_card_does_not_change_the_focus() {
     let page = open("/quests/lost_ring").await;
-    page.all("[data-stage] .stage-card")[0].click();
+    page.all("[data-stage] .stage-card")[2].click();
     tick().await;
-    assert_eq!(dimmed(&page), [false, false, true]);
+    assert_eq!(dimmed(&page), [true, true, false]);
     let before = dimmed(&page);
     if let Some(link) = page.q("[data-stage] .stage-card a") {
         link.click();
         tick().await;
         assert_eq!(dimmed(&page), before);
     }
+}
+
+#[wasm_bindgen_test]
+async fn focusing_a_branch_lights_the_branches_forked_from_it() {
+    let page = open("/quests/lost_ring").await;
+    // Stages 10 and 20 form the main branch; stage 30 is forked from it.
+    page.all("[data-stage] .stage-card")[0].click();
+    tick().await;
+    assert_eq!(dimmed(&page), [false, false, false], "the forked child is lit with its parent");
+    assert!(!page.q("[data-branch-bar]").unwrap().has_attribute("hidden"), "a branch is still focused");
+    // The child alone lights only itself: its parent branch is not a descendant.
+    page.all("[data-stage] .stage-card")[2].click();
+    tick().await;
+    assert_eq!(dimmed(&page), [true, true, false]);
 }

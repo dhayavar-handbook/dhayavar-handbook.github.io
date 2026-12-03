@@ -7,7 +7,7 @@ use crate::data::use_text;
 use crate::icon::Icon;
 use crate::router::use_router;
 use crate::table::{Column, DataTable, SortKey};
-use dhayavar_game_logic::lanes::{collapsible, layout, LaneRow};
+use dhayavar_game_logic::lanes::{collapsible, focus_set, layout, LaneRow};
 use dhayavar_game_logic::routes::Route;
 use dhayavar_model::{Dataset, Need, Quest, QuestIdx, StageNode};
 use leptos::prelude::*;
@@ -118,6 +118,8 @@ fn QuestBody(ds: Rc<Dataset>, idx: QuestIdx) -> impl IntoView {
     let focus = RwSignal::new(None::<u32>);
     let ds = StoredValue::new_local(ds);
     let rows = StoredValue::new(rows);
+    // The branches that are lit while one is focused: it, its forked children, what merged into it.
+    let lit = Memo::new(move |_| focus.get().map(|b| rows.with_value(|r| focus_set(r, b))));
     let graph = quest.graph.clone();
 
     let body = move || {
@@ -145,7 +147,7 @@ fn QuestBody(ds: Rc<Dataset>, idx: QuestIdx) -> impl IntoView {
             }
             let row = rows[i].clone();
             let node = graph.nodes[row.node as usize].clone();
-            out.push(stage_view(ds, text, idx, row, node, lanes, focus));
+            out.push(stage_view(ds, text, idx, row, node, lanes, focus, lit));
             i += 1;
         }
         out
@@ -173,11 +175,12 @@ fn stage_view(
     node: StageNode,
     lanes: u32,
     focus: RwSignal<Option<u32>>,
+    lit: Memo<Option<BTreeSet<u32>>>,
 ) -> AnyView {
     let x = |lane: u8| u32::from(lane) * LANE_W + LANE_W / 2;
     let me = x(row.lane);
     let mut shapes = Vec::new();
-    let dimmed = move |branch: u32| focus.get().is_some_and(|f| f != branch);
+    let dimmed = move |branch: u32| lit.with(|l| l.as_ref().is_some_and(|l| !l.contains(&branch)));
     let toggle = move |branch: u32| focus.update(|f| *f = if *f == Some(branch) { None } else { Some(branch) });
     // A drawn line plus a wide invisible copy that takes the clicks.
     let line = move |x1: u32, y1: u32, x2: u32, y2: u32, lane: u8, branch: u32| {

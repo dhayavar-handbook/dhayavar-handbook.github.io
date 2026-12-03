@@ -5,6 +5,7 @@
 //! the graph with plain boxes and lines.
 
 use dhayavar_model::QuestGraph;
+use std::collections::BTreeSet;
 use std::ops::Range;
 
 /// One row of the graph: stage `node` on lane `lane` (0 is the main lane).
@@ -140,6 +141,38 @@ pub fn layout(graph: &QuestGraph) -> Vec<LaneRow> {
     rows
 }
 
+/// The branches to highlight when `branch` is focused: the branch itself,
+/// every branch forked from it further down (and the ones forked from those),
+/// and every branch that merged into it further up (and the ones that merged
+/// into those). Other branches are left out.
+pub fn focus_set(rows: &[LaneRow], branch: u32) -> BTreeSet<u32> {
+    // (branch it forks from, branch it starts) and (branch that ends, branch it joins).
+    let mut forks: Vec<(u32, u32)> = Vec::new();
+    let mut merges: Vec<(u32, u32)> = Vec::new();
+    for r in rows {
+        forks.extend(r.branch.fork_to.iter().map(|&child| (r.branch.node, child)));
+        merges.extend(r.branch.merge_from.iter().map(|&feeder| (feeder, r.branch.node)));
+    }
+    // Each direction is followed on its own: forks only downwards, merges only
+    // upwards, so a child's other feeders and a feeder's other children stay out.
+    let reach = |links: &[(u32, u32)]| {
+        let mut seen = BTreeSet::from([branch]);
+        let mut queue = vec![branch];
+        while let Some(b) = queue.pop() {
+            for &(_, next) in links.iter().filter(|(from, _)| *from == b) {
+                if seen.insert(next) {
+                    queue.push(next);
+                }
+            }
+        }
+        seen
+    };
+    let merges_up: Vec<(u32, u32)> = merges.iter().map(|&(feeder, target)| (target, feeder)).collect();
+    let mut lit = reach(&forks);
+    lit.extend(reach(&merges_up));
+    lit
+}
+
 /// Index ranges of rows a long uninterrupted run lets the page fold into a
 /// "N more stages" line. A run is consecutive plain rows on one lane (a line
 /// in and out, nothing forking, merging or crossing, not an END); the first
@@ -247,6 +280,40 @@ mod tests {
         assert_ne!(ids[0], ids[2]);
     }
 
+
+    fn set(rows: &[LaneRow], node: usize) -> Vec<usize> {
+        let lit = focus_set(rows, rows[node].branch.node);
+        (0..rows.len()).filter(|&i| lit.contains(&rows[i].branch.node)).collect()
+    }
+
+    #[test]
+    fn focus_lights_forked_children_downstream_but_not_the_parent() {
+        // 0 -> 1 -> 3 -> 4 (branch A) and 0 -> 2 (branch B), 2 -> 5 (branch B), 2 -> 6 (branch C).
+        let rows = layout(&graph(7, &[(0, 1), (0, 2), (1, 3), (3, 4), (2, 5), (2, 6)], &[4, 5, 6]));
+        let (a, b, c) = (rows[0].branch.node, rows[2].branch.node, rows[6].branch.node);
+        assert!(a != b && b != c && a != c);
+        let lit = |branch| focus_set(&rows, branch).into_iter().collect::<Vec<_>>();
+        assert_eq!(lit(a), vec![a, b, c], "A forks B, and B forks C");
+        assert_eq!(lit(b), vec![b, c], "B lights its own child but not its parent");
+        assert_eq!(lit(c), vec![c]);
+    }
+
+    #[test]
+    fn focus_lights_branches_that_merged_in_upstream_but_not_the_target_branch() {
+        // 0 -> 2 and 1 -> 2 (the second line merges into 2), then 2 -> 3.
+        let rows = layout(&graph(4, &[(0, 2), (1, 2), (2, 3)], &[3]));
+        assert_eq!(rows[2].branch.merge_from.len(), 1, "stage 1's line merges into stage 2");
+        assert_eq!(set(&rows, 2), vec![0, 1, 2, 3], "the merged branch is lit with the branch it joined");
+        assert_eq!(set(&rows, 1), vec![1], "a branch that only feeds a merge lights just itself");
+    }
+
+    #[test]
+    fn focus_follows_forks_only_down_and_merges_only_up() {
+        // Diamond: 0 forks 2, both reach 3, then 3 -> 4.
+        let rows = layout(&graph(5, &[(0, 1), (0, 2), (1, 3), (2, 3), (3, 4)], &[4]));
+        assert_eq!(set(&rows, 0), vec![0, 1, 2, 3, 4], "the main branch lights its child and what merged into it");
+        assert_eq!(set(&rows, 2), vec![2], "the forked branch lights only itself");
+    }
     #[test]
     fn layout_two_endings_make_two_end_rows() {
         let rows = layout(&graph(3, &[(0, 1), (0, 2)], &[1, 2]));
