@@ -8,6 +8,7 @@ pub mod pages;
 pub mod palette;
 pub mod router;
 pub mod shell;
+pub mod table;
 pub mod spoiler;
 
 use leptos::prelude::*;

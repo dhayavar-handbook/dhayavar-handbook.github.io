@@ -212,3 +212,80 @@ kbd {
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+/* ---- data table: sticky header and first column, rows of fixed height ---- */
+.table-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 10px; }
+.table-filter {
+  font: inherit;
+  min-width: 14rem;
+  padding: 4px 8px;
+  border: var(--border) solid var(--ink);
+  background: var(--white);
+  color: var(--ink);
+  border-radius: 0;
+}
+.table-count { color: var(--ink-soft); margin-left: auto; }
+.table-groups { display: flex; gap: 4px; }
+.table-groups button {
+  font: inherit;
+  text-transform: uppercase;
+  padding: 2px 10px;
+  border: var(--border) solid var(--ink);
+  background: var(--white);
+  color: var(--ink);
+  cursor: pointer;
+}
+.table-groups button[aria-pressed="true"] { background: var(--accent); box-shadow: var(--shadow); }
+
+/* The scroll box is the table's viewport: its height is capped, the header
+   sticks to its top edge and the first columns to its left edge. */
+.table-scroll {
+  overflow: auto;
+  max-height: var(--table-max-h, 70vh);
+  background: var(--white);
+  border: var(--border-heavy) solid var(--ink);
+  box-shadow: var(--shadow);
+}
+.data-table { border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+.data-table th,
+.data-table td {
+  padding: 0 8px;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-bottom: 1px solid var(--paper-2);
+}
+.data-table th.num, .data-table td.num { text-align: right; }
+.data-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 34px;
+  background: var(--accent);
+  border-bottom: var(--border) solid var(--ink);
+  text-transform: uppercase;
+}
+.data-table th.sticky, .data-table td.sticky { position: sticky; z-index: 1; border-right: 1px solid var(--ink); }
+.data-table td.sticky { background: var(--white); }
+.data-table thead th.sticky { z-index: 3; }
+.th-btn {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  font: inherit;
+  text-transform: inherit;
+  font-weight: bold;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.data-table tr.clickable { cursor: pointer; }
+.data-table tr[data-row]:hover td { background: var(--paper); }
+.data-table tr[aria-selected="true"] td { background: var(--accent); }
+.data-table tr.spacer td { padding: 0; border: 0; }
+.data-table tr.table-empty td { height: auto; padding: 28px 12px; color: var(--ink-soft); white-space: normal; text-align: left; }
+.btn-link { font: inherit; color: var(--ink); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
+.btn-link:hover { background: var(--accent); }
