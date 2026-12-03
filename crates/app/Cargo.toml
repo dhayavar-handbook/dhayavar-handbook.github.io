@@ -33,6 +33,7 @@ web-sys = { version = "0.3", features = [
     "PointerEvent",
     "WheelEvent",
     "WheelEventInit",
+    "DragEvent",
     "ReadableStream",
     "ReadableStreamDefaultReader",
     "ReadableStreamReadResult",
@@ -45,4 +46,4 @@ web-sys = { version = "0.3", features = [
 
 [dev-dependencies]
 wasm-bindgen-test.workspace = true
-web-sys = { version = "0.3", features = ["CssStyleDeclaration", "DomRect"] }
+web-sys = { version = "0.3", features = ["CssStyleDeclaration", "DomRect", "PointerEventInit"] }

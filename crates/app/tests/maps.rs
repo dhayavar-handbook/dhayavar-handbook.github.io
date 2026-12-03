@@ -113,7 +113,9 @@ fn test_dataset() -> Dataset {
         },
     ];
     ds.unplaced_maps = vec![MapIdx(3)];
-    ds.actors = vec![actor("wolf", "Wolf", 20), actor("innkeeper", "Innkeeper", 0)];
+    let mut wolf = actor("wolf", "Wolf", 20);
+    wolf.icon = Some("monsters:1".into());
+    ds.actors = vec![wolf, actor("innkeeper", "Innkeeper", 0)];
     ds
 }
 
@@ -240,9 +242,10 @@ async fn wheel_zooms_the_viewport_around_the_cursor() {
 #[wasm_bindgen_test]
 async fn local_map_shows_markers_of_every_kind() {
     let page = open("/maps/fallhaven").await;
-    for kind in ["spawn", "sign", "container", "exit"] {
+    for kind in ["monster", "sign", "container", "exit"] {
         assert!(page.q(&format!("[data-marker][data-marker-kind=\"{kind}\"]")).is_some(), "no {kind} marker");
     }
+    assert!(page.q("[data-marker-kind=\"spawn\"]").is_none(), "spawn areas are not drawn, their monsters are");
     assert!(page.q("[data-panel]").is_none(), "the local map has no side panel");
     assert!(page.q("img[data-map-image]").is_some());
     let src = page.q("img[data-map-image]").unwrap().get_attribute("src").unwrap();
@@ -253,16 +256,16 @@ async fn local_map_shows_markers_of_every_kind() {
 async fn focus_param_highlights_marker() {
     let page = open("/maps/fallhaven?focus=wolf").await;
     let focused = page.all("[data-marker].is-focus");
-    assert_eq!(focused.len(), 1, "exactly the spawn zone of the wolf");
-    assert_eq!(focused[0].get_attribute("data-marker-kind").unwrap(), "spawn");
+    assert_eq!(focused.len(), 1, "exactly the wolf");
+    assert_eq!(focused[0].get_attribute("data-marker-kind").unwrap(), "monster");
     let plain = open("/maps/fallhaven").await;
     assert!(plain.q("[data-marker].is-focus").is_none());
 }
 
 #[wasm_bindgen_test]
-async fn clicking_a_spawn_marker_lists_its_monsters_and_an_exit_leads_to_the_neighbour() {
+async fn clicking_a_monster_lists_its_page_and_an_exit_leads_to_the_neighbour() {
     let page = open("/maps/fallhaven").await;
-    page.q("[data-marker-kind=\"spawn\"]").unwrap().click();
+    page.q("[data-marker-kind=\"monster\"]").unwrap().click();
     tick().await;
     assert!(page.q("[data-marker-card] a[href=\"/monsters/wolf\"]").is_some());
     page.q("[data-marker-kind=\"exit\"]").unwrap().click();
@@ -285,4 +288,71 @@ async fn focus_param_centers_the_marker() {
     let (mx, my) = (marker.left() + marker.width() / 2.0, marker.top() + marker.height() / 2.0);
     let (vx, vy) = (view.left() + view.width() / 2.0, view.top() + view.height() / 2.0);
     assert!((mx - vx).abs() < 3.0 && (my - vy).abs() < 3.0, "marker at {mx},{my}, viewport center {vx},{vy}");
+}
+
+#[wasm_bindgen_test]
+async fn a_monster_marker_is_one_icon_sized_box_not_the_spawn_area() {
+    let page = open("/maps/fallhaven").await;
+    let rect = page.q("[data-marker-kind=\"monster\"]").unwrap().get_bounding_client_rect();
+    let view = page.q("[data-viewport-content]").unwrap();
+    let transform = view.style().get_property_value("transform").unwrap();
+    let scale: f64 = transform.rsplit("scale(").next().unwrap().trim_end_matches(')').parse().unwrap();
+    // 32 map pixels, whatever the zoom (the zone itself is 96 wide).
+    assert!((rect.width() / scale - 32.0).abs() < 1.0, "width {} at scale {scale}", rect.width());
+    assert!(page.q("[data-marker-kind=\"monster\"] .icon").is_some(), "the monster shows its icon");
+}
+
+fn pointer(kind: &str, x: i32, y: i32) -> web_sys::PointerEvent {
+    let init = web_sys::PointerEventInit::new();
+    init.set_bubbles(true);
+    init.set_cancelable(true);
+    init.set_client_x(x);
+    init.set_client_y(y);
+    init.set_pointer_id(1);
+    init.set_button(0);
+    web_sys::PointerEvent::new_with_event_init_dict(kind, &init).unwrap()
+}
+
+#[wasm_bindgen_test]
+async fn dragging_that_starts_on_a_map_image_pans_the_world_map() {
+    let page = open("/maps").await;
+    let image = page.q("[data-gmap] img").expect("a map image");
+    let content = page.q("[data-viewport-content]").unwrap();
+    let before = content.style().get_property_value("transform").unwrap();
+    let r = image.get_bounding_client_rect();
+    let (x, y) = (r.left() as i32 + 10, r.top() as i32 + 10);
+    image.dispatch_event(&pointer("pointerdown", x, y)).unwrap();
+    image.dispatch_event(&pointer("pointermove", x + 60, y + 40)).unwrap();
+    image.dispatch_event(&pointer("pointerup", x + 60, y + 40)).unwrap();
+    tick().await;
+    assert_ne!(content.style().get_property_value("transform").unwrap(), before, "the view moved");
+}
+
+#[wasm_bindgen_test]
+async fn the_browsers_own_link_and_image_drag_is_cancelled() {
+    let page = open("/maps").await;
+    // A dragged <a> or <img> would start the browser's drag-and-drop, which
+    // ends the pointer events a pan needs.
+    let link = page.q("[data-gmap]").unwrap();
+    assert_eq!(link.get_attribute("draggable").as_deref(), Some("false"));
+    let init = web_sys::EventInit::new();
+    init.set_bubbles(true);
+    init.set_cancelable(true);
+    let ev = web_sys::Event::new_with_event_init_dict("dragstart", &init).unwrap();
+    link.query_selector("img").unwrap().unwrap().dispatch_event(&ev).unwrap();
+    assert!(ev.default_prevented());
+}
+
+#[wasm_bindgen_test]
+async fn a_click_after_a_drag_does_not_open_the_map_under_the_pointer() {
+    let page = open("/maps").await;
+    let link = page.q("[data-gmap]").unwrap();
+    let r = link.get_bounding_client_rect();
+    let (x, y) = (r.left() as i32 + 10, r.top() as i32 + 10);
+    link.dispatch_event(&pointer("pointerdown", x, y)).unwrap();
+    link.dispatch_event(&pointer("pointermove", x + 80, y)).unwrap();
+    link.dispatch_event(&pointer("pointerup", x + 80, y)).unwrap();
+    link.click();
+    tick().await;
+    assert_eq!(window().location().pathname().unwrap(), "/maps", "still on the world map");
 }

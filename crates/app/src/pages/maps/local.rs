@@ -1,7 +1,8 @@
-//! `/maps/<id>`: one map as a picture with markers for spawn zones, signs,
-//! containers and exits. `?focus=<name>` highlights and centers a marker.
+//! `/maps/<id>`: one map as a picture with markers for the monsters of its
+//! spawn zones, signs, containers and exits. `?focus=<name>` highlights and centers a marker.
 
 use super::viewport::{Viewport, ViewportCtl};
+use crate::icon::Icon;
 use super::viewport_math::Rect;
 use super::{markers_of, Marker};
 use crate::data::{use_map_details, use_map_images};
@@ -86,7 +87,10 @@ fn LocalMap(ds: Rc<Dataset>, idx: MapIdx) -> impl IntoView {
                     <button type="button" class=format!("marker marker-{}", m.kind) class:is-focus=focused data-marker=m.key.clone()
                         data-marker-kind=m.kind style=style title=m.label.clone()
                         on:click=move |_| if !ctl.was_drag() { selected.set(Some(i)) }>
-                        <span class="marker-label">{m.kind}</span>
+                        {match m.icon.clone() {
+                            Some(icon) => view! { <Icon id=Some(icon) size=32/> }.into_any(),
+                            None => view! { <span class="marker-label">{m.kind}</span> }.into_any(),
+                        }}
                     </button>
                 }
             })

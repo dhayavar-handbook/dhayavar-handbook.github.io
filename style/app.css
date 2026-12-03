@@ -466,6 +466,7 @@ kbd {
   cursor: pointer;
 }
 .viewport-controls button:hover { background: var(--accent); }
+.gmap, .gmap img { -webkit-user-drag: none; user-select: none; }
 .gmap { position: absolute; display: block; outline: 1px solid rgba(0, 0, 0, 0.25); }
 .gmap:hover { outline: 3px solid var(--accent); z-index: 2; background: transparent; }
 .gmap img { width: 100%; height: 100%; image-rendering: pixelated; }
@@ -527,7 +528,9 @@ kbd {
   background: rgba(255, 216, 74, 0.25);
   cursor: pointer;
 }
-.marker-spawn { background: rgba(179, 38, 30, 0.25); }
+.marker-monster, .marker-npc { background: transparent; border: 2px solid transparent; display: flex; align-items: center; justify-content: center; }
+.marker-monster:hover, .marker-npc:hover { border-color: var(--ink); }
+.marker .icon { display: block; }
 .marker-exit { background: rgba(43, 108, 176, 0.35); }
 .marker-sign { background: rgba(255, 255, 255, 0.5); }
 .marker:hover, .marker.is-focus { background: var(--accent); z-index: 4; }

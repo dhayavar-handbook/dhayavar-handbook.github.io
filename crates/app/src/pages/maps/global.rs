@@ -86,7 +86,7 @@ fn GlobalMap(ds: Rc<Dataset>) -> impl IntoView {
                         image.as_ref().map(|i| format!("/maps/{}", if use_thumbs.get() { &i.thumb } else { &i.file }))
                     };
                     view! {
-                        <a class="gmap" data-gmap href=format!("/maps/{id}") style=style title=title
+                        <a class="gmap" data-gmap draggable="false" href=format!("/maps/{id}") style=style title=title
                             on:click=move |e| if ctl.was_drag() { e.prevent_default() }
                             on:mouseenter=move |_| hover.set(Some(hover_text.clone()))
                             on:mouseleave=move |_| hover.set(None)>

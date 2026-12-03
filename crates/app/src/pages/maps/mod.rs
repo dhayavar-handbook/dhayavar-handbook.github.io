@@ -9,12 +9,15 @@ pub mod viewport_math;
 
 use crate::pages::common::actor_route;
 use crate::router::use_router;
-use dhayavar_model::{Dataset, MapDetail, MapIdx, MapMeta, Segment};
+use dhayavar_model::{ActorKind, Dataset, MapDetail, MapIdx, MapMeta, Segment};
 use leptos::prelude::*;
 use viewport_math::Rect;
 
 /// Pixels per world-map tile unit: the game's tile size.
 pub const TILE_PX: f64 = 32.0;
+/// Edge of a monster icon on a local map, and the gap between neighbours.
+const MONSTER_PX: f64 = 32.0;
+const MONSTER_GAP: f64 = 4.0;
 
 /// `/maps` is the global map; `/maps/<id>` one map.
 #[component]
@@ -80,6 +83,8 @@ pub struct Marker {
     pub keys: Vec<String>,
     /// (text, href) of what the marker leads to.
     pub links: Vec<(String, String)>,
+    /// Icon to draw instead of a box (monsters and NPCs).
+    pub icon: Option<String>,
 }
 
 impl Marker {
@@ -109,31 +114,51 @@ fn rect_of(r: &dhayavar_model::MapRect) -> (f64, f64, f64, f64) {
     (f64::from(r.x), f64::from(r.y), f64::from(r.w), f64::from(r.h))
 }
 
-/// The markers of one map: spawn zones, signs, containers and exits.
+/// The markers of one map: the monsters and NPCs of its spawn zones, signs,
+/// containers and exits.
 pub fn markers_of(ds: &Dataset, detail: &MapDetail) -> Vec<Marker> {
     let mut out = Vec::new();
+    // A spawn zone is not drawn; the monsters that spawn there are, as a block
+    // of icons centered on the zone.
     for (i, z) in detail.spawns.iter().enumerate() {
-        let mut keys = vec![z.name.clone(), z.spawn_group.clone()];
-        let mut links = Vec::new();
-        let mut names = Vec::new();
-        for &a in &z.actors {
-            if let (Some(actor), Some((route, name))) = (ds.actors.get(a.index()), actor_route(ds, a)) {
-                keys.push(actor.id.clone());
-                names.push(name.clone());
-                links.push((name, route.path()));
-            }
+        let spawned: Vec<_> = z
+            .actors
+            .iter()
+            .filter_map(|&a| Some((ds.actors.get(a.index())?, actor_route(ds, a)?)))
+            .collect();
+        let n = spawned.len();
+        if n == 0 {
+            continue;
         }
-        let label = if names.is_empty() { format!("Spawn zone {}", z.name) } else { names.join(", ") };
-        out.push(Marker { key: format!("spawn:{i}"), kind: "spawn", rect: rect_of(&z.rect), label, keys, links });
+        let pitch = MONSTER_PX + MONSTER_GAP;
+        let (zx, zy, zw, zh) = rect_of(&z.rect);
+        let cols = (((zw + MONSTER_GAP) / pitch).floor() as usize).clamp(1, n);
+        let rows = n.div_ceil(cols);
+        let top = zy + zh / 2.0 - (rows as f64 * pitch - MONSTER_GAP) / 2.0;
+        for (j, (actor, (route, name))) in spawned.into_iter().enumerate() {
+            let (row, col) = (j / cols, j % cols);
+            // The last row may be short: center it under the others.
+            let in_row = if row == rows - 1 { n - row * cols } else { cols };
+            let left = zx + zw / 2.0 - (in_row as f64 * pitch - MONSTER_GAP) / 2.0;
+            out.push(Marker {
+                key: format!("monster:{i}:{j}"),
+                kind: if actor.kind() == ActorKind::Monster { "monster" } else { "npc" },
+                rect: (left + col as f64 * pitch, top + row as f64 * pitch, MONSTER_PX, MONSTER_PX),
+                label: name.clone(),
+                keys: vec![actor.id.clone(), z.name.clone(), z.spawn_group.clone()],
+                links: vec![(name, route.path())],
+                icon: actor.icon.clone(),
+            });
+        }
     }
     for (i, s) in detail.signs.iter().enumerate() {
         let label = if s.message.is_empty() { s.name.clone() } else { s.message.clone() };
-        out.push(Marker { key: format!("sign:{i}"), kind: "sign", rect: rect_of(&s.rect), label, keys: vec![s.name.clone()], links: vec![] });
+        out.push(Marker { key: format!("sign:{i}"), kind: "sign", rect: rect_of(&s.rect), label, keys: vec![s.name.clone()], links: vec![], icon: None });
     }
     for (i, c) in detail.containers.iter().enumerate() {
         let list = c.droplist.and_then(|d| ds.droplists.get(d.index())).map(|d| d.id.clone());
         let label = format!("Container{}", list.map(|l| format!(" ({l})")).unwrap_or_default());
-        out.push(Marker { key: format!("container:{i}"), kind: "container", rect: rect_of(&c.rect), label, keys: vec![c.name.clone()], links: vec![] });
+        out.push(Marker { key: format!("container:{i}"), kind: "container", rect: rect_of(&c.rect), label, keys: vec![c.name.clone()], links: vec![], icon: None });
     }
     for (i, e) in detail.exits.iter().enumerate() {
         let target = e.target.and_then(|t| ds.maps.get(t.index()));
@@ -145,7 +170,7 @@ pub fn markers_of(ds: &Dataset, detail: &MapDetail) -> Vec<Marker> {
             None if e.to_map.is_empty() => ("Exit".to_string(), vec![]),
             None => (format!("Exit to {}", e.to_map), vec![]),
         };
-        out.push(Marker { key: format!("exit:{i}"), kind: "exit", rect: rect_of(&e.rect), label, keys: vec![e.name.clone()], links });
+        out.push(Marker { key: format!("exit:{i}"), kind: "exit", rect: rect_of(&e.rect), label, keys: vec![e.name.clone()], links, icon: None });
     }
     out
 }
@@ -204,13 +229,11 @@ mod tests {
         assert_eq!(m[0].center(), (16.0, 16.0));
     }
 
-    #[test]
-    fn spawn_markers_answer_to_their_actors_ids() {
-        let mut ds = Dataset::default();
-        ds.actors = vec![dhayavar_model::Actor {
-            id: "wolf".into(),
-            name: "Wolf".into(),
-            icon: None,
+    fn wolf(id: &str, name: &str) -> dhayavar_model::Actor {
+        dhayavar_model::Actor {
+            id: id.into(),
+            name: name.into(),
+            icon: Some("monsters:1".into()),
             max_hp: 5,
             max_ap: 10,
             attack_chance: 50,
@@ -232,21 +255,52 @@ mod tests {
             locations: vec![],
             quests: vec![],
             can_turn_hostile: vec![],
-        }];
-        let detail = MapDetail {
-            spawns: vec![SpawnZone {
-                rect: MapRect { x: 1, y: 2, w: 3, h: 4 },
-                name: "den".into(),
-                spawn_group: "wolves".into(),
-                quantity: 1,
-                actors: vec![ActorIdx(0), ActorIdx(9)],
-            }],
-            ..Default::default()
-        };
+        }
+    }
+
+    fn zone(w: i32, actors: Vec<ActorIdx>) -> SpawnZone {
+        SpawnZone { rect: MapRect { x: 100, y: 200, w, h: 96 }, name: "den".into(), spawn_group: "wolves".into(), quantity: 1, actors }
+    }
+
+    #[test]
+    fn a_spawn_zone_shows_its_monsters_not_its_area() {
+        let mut ds = Dataset::default();
+        ds.actors = vec![wolf("wolf", "Wolf"), wolf("cub", "Wolf cub")];
+        let detail = MapDetail { spawns: vec![zone(96, vec![ActorIdx(0), ActorIdx(1), ActorIdx(9)])], ..Default::default() };
+        let m = markers_of(&ds, &detail);
+        assert_eq!(m.len(), 2, "one marker per monster; a stale actor index is skipped");
+        assert!(m.iter().all(|m| m.kind == "monster"));
+        assert_eq!((m[0].label.as_str(), m[1].label.as_str()), ("Wolf", "Wolf cub"));
+        assert_eq!(m[0].icon.as_deref(), Some("monsters:1"));
+        assert_eq!(m[0].links, vec![("Wolf".to_string(), "/monsters/wolf".to_string())]);
+        // A marker is one icon, not the zone's area.
+        assert_eq!((m[0].rect.2, m[0].rect.3), (32.0, 32.0));
+        // Side by side around the zone's center (100 + 48, 200 + 48).
+        let (a, b) = (m[0].center(), m[1].center());
+        assert_eq!(a.1, b.1);
+        assert!(((a.0 + b.0) / 2.0 - 148.0).abs() < 1e-9 && ((a.1) - 248.0).abs() < 1e-9);
+        assert!(a.0 < b.0 && (b.0 - a.0) >= 32.0);
+    }
+
+    #[test]
+    fn monster_markers_answer_to_actor_id_zone_name_and_spawn_group() {
+        let mut ds = Dataset::default();
+        ds.actors = vec![wolf("wolf", "Wolf")];
+        let detail = MapDetail { spawns: vec![zone(96, vec![ActorIdx(0)])], ..Default::default() };
         let m = markers_of(&ds, &detail);
         assert!(m[0].matches("wolf") && m[0].matches("den") && m[0].matches("wolves"));
-        assert_eq!(m[0].links, vec![("Wolf".to_string(), "/monsters/wolf".to_string())]);
-        assert_eq!(m[0].label, "Wolf", "an actor index that no longer exists is skipped");
+    }
+
+    #[test]
+    fn a_crowded_zone_wraps_its_monsters_into_rows_inside_the_zone() {
+        let mut ds = Dataset::default();
+        ds.actors = (0..6).map(|i| wolf(&format!("w{i}"), "W")).collect();
+        let detail = MapDetail { spawns: vec![zone(96, (0..6).map(ActorIdx).collect())], ..Default::default() };
+        let m = markers_of(&ds, &detail);
+        let rows: std::collections::BTreeSet<i64> = m.iter().map(|m| m.rect.1 as i64).collect();
+        assert!(rows.len() >= 2, "six icons do not fit one row of a 96 px zone: {rows:?}");
+        let mid_y = m.iter().map(|m| m.center().1).sum::<f64>() / 6.0;
+        assert!((mid_y - 248.0).abs() < 1e-9, "the block stays centered on the zone");
     }
 
     #[test]

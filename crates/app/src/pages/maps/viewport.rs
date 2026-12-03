@@ -168,7 +168,7 @@ pub fn Viewport(
 
     view! {
         <div class="viewport" data-viewport node_ref=ctl.el role="application" aria-label=label
-            on:pointerdown=on_down on:pointermove=on_move on:pointerup=on_up on:pointercancel=on_up on:wheel=on_wheel>
+            on:dragstart=|e: web_sys::DragEvent| e.prevent_default() on:pointerdown=on_down on:pointermove=on_move on:pointerup=on_up on:pointercancel=on_up on:wheel=on_wheel>
             <div class="viewport-content" data-viewport-content style=transform>{children()}</div>
             <div class="viewport-controls">
                 <button type="button" aria-label="Zoom in" on:click=move |_| ctl.zoom_by(BUTTON_ZOOM)>"+"</button>
