@@ -75,7 +75,7 @@ pub fn write(built: &Built, out: &Path) -> io::Result<Manifest> {
             bytes_raw: raw.len() as u64,
         });
     }
-    let manifest = Manifest { format: FORMAT_VERSION, version: built.core.version.clone(), files, game_commit: None };
+    let manifest = Manifest { format: FORMAT_VERSION, version: built.core.version.clone(), files, game_commit: None, game_version: None };
     write_manifest(out, &manifest)?;
     Ok(manifest)
 }

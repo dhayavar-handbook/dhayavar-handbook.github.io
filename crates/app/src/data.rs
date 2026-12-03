@@ -75,14 +75,17 @@ impl CappedBuf {
     }
 }
 
-/// Older builds leave `Dataset::version` empty; the game commit in the
-/// manifest then stands in for it (shortened), so pages can say which game
-/// data they show.
+/// The data build leaves `Dataset::version` empty; the manifest says which
+/// game release the data came from (its tag, e.g. `0.8.19`), or failing that
+/// the shortened game commit, so pages can say which game data they show.
 pub fn fill_version(dataset: &mut Dataset, manifest: &Manifest) {
-    if dataset.version.is_empty() {
-        if let Some(commit) = &manifest.game_commit {
-            dataset.version = commit.chars().take(7).collect();
-        }
+    if !dataset.version.is_empty() {
+        return;
+    }
+    if let Some(release) = manifest.game_version.as_ref().filter(|v| !v.is_empty()) {
+        dataset.version = release.clone();
+    } else if let Some(commit) = &manifest.game_commit {
+        dataset.version = commit.chars().take(7).collect();
     }
 }
 
@@ -206,11 +209,12 @@ mod tests {
             version: String::new(),
             files: vec![],
             game_commit: commit.map(str::to_string),
+            game_version: None,
         }
     }
 
     #[test]
-    fn empty_version_falls_back_to_the_short_game_commit() {
+    fn empty_version_falls_back_to_the_short_game_commit_when_the_release_is_unknown() {
         let mut ds = Dataset::default();
         fill_version(
             &mut ds,
@@ -230,5 +234,14 @@ mod tests {
         let mut none = Dataset::default();
         fill_version(&mut none, &manifest(None));
         assert_eq!(none.version, "");
+    }
+
+    #[test]
+    fn the_release_from_the_manifest_beats_the_commit() {
+        let mut ds = Dataset::default();
+        let mut m = manifest(Some("e4511a05bc37938ac78bdf18b0a05eb813d546ee"));
+        m.game_version = Some("0.8.19".into());
+        fill_version(&mut ds, &m);
+        assert_eq!(ds.version, "0.8.19");
     }
 }

@@ -217,6 +217,35 @@ pub fn resolve_commit(git_ref: Option<&str>) -> Result<String, LoadError> {
     parse_commit(&body).ok_or_else(|| LoadError::Download(format!("{url}: not a commit hash: {body:?}")))
 }
 
+/// The release the game's git tags name for `commit`: the tag without its
+/// leading `v` (`v0.8.19` gives `0.8.19`), or `None` when no tag points at
+/// that commit or the list is not a tag list. `tags_json` is the GitHub
+/// `/tags` response.
+pub fn parse_release_version(tags_json: &str, commit: &str) -> Option<String> {
+    let tags: Vec<serde_json::Value> = serde_json::from_str(tags_json).ok()?;
+    tags.iter().find_map(|t| {
+        let name = t.get("name")?.as_str()?;
+        (t.get("commit")?.get("sha")?.as_str()? == commit).then(|| name.strip_prefix('v').unwrap_or(name).to_string())
+    })
+}
+
+/// Looks up which release tag of the game repository points at `commit`, with
+/// the GitHub API (newest 100 tags). `None` when the commit is not a tagged
+/// release or the lookup fails: the version is a label, so a failure must not
+/// stop a build.
+pub fn resolve_version(commit: &str) -> Option<String> {
+    let url = format!("https://api.github.com/repos/{REPO}/tags?per_page=100");
+    let mut request = agent().get(&url).header("User-Agent", "dhayavar-handbook-xtask");
+    if let Ok(token) = std::env::var("GITHUB_TOKEN") {
+        if !token.is_empty() {
+            request = request.header("Authorization", &format!("Bearer {token}"));
+        }
+    }
+    let mut response = request.call().ok()?;
+    let body = response.body_mut().with_config().limit(1 << 20).read_to_string().ok()?;
+    parse_release_version(&body, commit)
+}
+
 /// A full 40-digit lowercase hex commit hash, trimmed.
 pub fn parse_commit(text: &str) -> Option<String> {
     let t = text.trim();
@@ -279,4 +308,34 @@ fn extract_res(reader: impl io::Read, dest: &Path) -> Result<(), LoadError> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod version_tests {
+    use super::parse_release_version;
+
+    const COMMIT: &str = "e4511a05bc37938ac78bdf18b0a05eb813d546ee";
+
+    fn tags(commit_of_latest: &str) -> String {
+        format!(
+            r#"[{{"name":"v0.8.19","commit":{{"sha":"{commit_of_latest}"}}}},
+                {{"name":"v0.8.18","commit":{{"sha":"0dfa1f63ea6d944df2c6d34e641000c09d3e917e"}}}}]"#
+        )
+    }
+
+    #[test]
+    fn tag_on_the_commit_gives_the_version_without_the_v() {
+        assert_eq!(parse_release_version(&tags(COMMIT), COMMIT).as_deref(), Some("0.8.19"));
+    }
+
+    #[test]
+    fn a_commit_no_tag_points_at_has_no_version() {
+        assert_eq!(parse_release_version(&tags(COMMIT), "0000000000000000000000000000000000000000"), None);
+    }
+
+    #[test]
+    fn garbage_or_a_tag_list_of_the_wrong_shape_is_none_not_a_panic() {
+        assert_eq!(parse_release_version("not json", COMMIT), None);
+        assert_eq!(parse_release_version(r#"{"message":"rate limited"}"#, COMMIT), None);
+    }
 }

@@ -69,7 +69,10 @@ cargo xtask serve [--fetch]              # `trunk serve` for crates/app (data + 
 - Game source: `--game-dir <path>` (a checkout holding `AndorsTrail/res` or `res`; `DHAYAVAR_GAME_DIR` works too)
   or `--fetch`, which resolves `--game-ref <branch|tag|commit>` (default `master`) to a commit, prints it, downloads
   that commit into `.cache/game/<commit>` once and records it as `game_commit` in `dist/data/manifest.json` and
-  `dist/maps/maps.json`. `GITHUB_TOKEN`, when set, is sent to the GitHub API (rate limit).
+  `dist/maps/maps.json`. When that commit is a tagged release, its version (`0.8.19`) is recorded as `game_version`
+  in `manifest.json` and shown in the footer and on the credits page. `GITHUB_TOKEN`, when set, is sent to the GitHub API
+  (rate limit). Beware that the game repo also has a branch named `v0.8.19`: `--game-ref v0.8.19` picks the branch,
+  not the tag (use `refs/tags/v0.8.19`).
 - Maps are cached in `.cache/maps` by the content of each map and of the tilesheets it draws from, so an unchanged
   map is copied, not drawn again; deleting `dist/` is cheap. Delete `.cache/maps` to force a full render.
 - `cargo xtask` uses the `xtask` cargo profile (optimized native build; see `Cargo.toml`).

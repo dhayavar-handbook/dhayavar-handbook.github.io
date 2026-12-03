@@ -17,6 +17,8 @@ use std::time::Instant;
 
 /// Name of the file recording the game commit inside a fetched checkout.
 const COMMIT_MARKER: &str = ".dhayavar-game-commit";
+/// Optional file next to it holding the release (`0.8.19`) of that commit.
+const VERSION_MARKER: &str = ".dhayavar-game-version";
 
 const USAGE: &str = "Dhayavar Handbook automation
 
@@ -107,6 +109,8 @@ fn root() -> PathBuf {
 struct Game {
     dir: PathBuf,
     commit: Option<String>,
+    /// Release tag of the commit without the leading `v`, when it is a tagged release.
+    version: Option<String>,
 }
 
 fn game(source: &Source, root: &Path) -> Result<Option<Game>, String> {
@@ -117,8 +121,9 @@ fn game(source: &Source, root: &Path) -> Result<Option<Game>, String> {
                 return Err(format!("game dir {} does not exist", dir.display()));
             }
             let commit = fs::read_to_string(dir.join(COMMIT_MARKER)).ok().and_then(|s| load::parse_commit(&s));
-            println!("game: {} (commit {})", dir.display(), commit.as_deref().unwrap_or("unknown"));
-            Ok(Some(Game { dir: dir.clone(), commit }))
+            let version = fs::read_to_string(dir.join(VERSION_MARKER)).ok().map(|s| s.trim().to_string()).filter(|s| !s.is_empty());
+            println!("game: {} (commit {}, version {})", dir.display(), commit.as_deref().unwrap_or("unknown"), version.as_deref().unwrap_or("unknown"));
+            Ok(Some(Game { dir: dir.clone(), commit, version }))
         }
         Source::Fetch { git_ref } => {
             let name = git_ref.as_deref().unwrap_or("master");
@@ -137,7 +142,17 @@ fn game(source: &Source, root: &Path) -> Result<Option<Game>, String> {
                 fs::rename(&partial, &dir).map_err(|e| format!("moving the checkout into place: {e}"))?;
                 println!("game: downloaded into {} in {:.1?}", dir.display(), t.elapsed());
             }
-            Ok(Some(Game { dir, commit: Some(commit) }))
+            let version = load::resolve_version(&commit);
+            match &version {
+                Some(v) => println!("game: commit {commit} is release {v}"),
+                None => println!("game: commit {commit} is not a tagged release; pages will show the commit"),
+            }
+            if let Some(v) = &version {
+                // Lets a later `--game-dir` run on this checkout know its release.
+                let _ = fs::write(dir.join(VERSION_MARKER), format!("{v}
+"));
+            }
+            Ok(Some(Game { dir, commit: Some(commit), version }))
         }
     }
 }
@@ -169,6 +184,7 @@ fn cmd_data(game: &Game, dist: &Path) -> Result<(), String> {
     let (mut manifest, more) = write_site_data(&mut built, &game.dir, &out).map_err(|e| format!("writing data: {e}"))?;
     warnings.extend(more);
     manifest.game_commit = game.commit.clone();
+    manifest.game_version = game.version.clone();
     blob::write_manifest(&out, &manifest).map_err(|e| format!("writing manifest: {e}"))?;
     print_warnings(&warnings);
     for f in &manifest.files {

@@ -146,6 +146,10 @@ pub struct Manifest {
     /// (recorded by `cargo xtask data`, so builds are traceable).
     #[serde(default)]
     pub game_commit: Option<String>,
+    /// Release of the game the data was built from (its git tag without the
+    /// leading `v`, e.g. `0.8.19`), when the commit is a tagged release.
+    #[serde(default)]
+    pub game_version: Option<String>,
 }
 
 impl Manifest {
@@ -189,5 +193,32 @@ mod tests {
         let mut long = b.clone();
         long.push(0);
         assert_eq!(decode::<u32>(BlobKind::Text, &long), Err(BlobError::TrailingBytes { count: 1 }));
+    }
+}
+
+#[cfg(test)]
+mod manifest_tests {
+    use super::*;
+
+    #[test]
+    fn manifest_without_game_version_still_parses() {
+        // Manifests written before `game_version` existed.
+        let json = r#"{"format":1,"version":"","files":[],"game_commit":"abc"}"#;
+        let m: Manifest = serde_json::from_str(json).unwrap();
+        assert_eq!(m.game_version, None);
+        assert_eq!(m.game_commit.as_deref(), Some("abc"));
+    }
+
+    #[test]
+    fn game_version_roundtrips_through_json() {
+        let m = Manifest {
+            format: FORMAT_VERSION,
+            version: String::new(),
+            files: vec![],
+            game_commit: None,
+            game_version: Some("0.8.19".into()),
+        };
+        let back: Manifest = serde_json::from_str(&serde_json::to_string(&m).unwrap()).unwrap();
+        assert_eq!(back, m);
     }
 }
