@@ -37,9 +37,20 @@ Tasks 6 ran before 5 on purpose: hostile-NPC detection needs spawn data.
 
 Owner has started manual testing on the real data (world map panning and local map markers reviewed; fixes above). Still unchecked: overworld speed with 567 images, quest graphs with many lanes, the Potions tab (assumes category id `potion`). Manual-test recipe: `trunk build --dist <dir>` plus a static server that serves `dist/data` and `dist/maps` and falls back to `index.html`.
 
+## Shipped early: Netlify deploy (part of task 24)
+
+The site is live at https://dhayavar-handbook.netlify.app (owner checked it, 2026-12-03). It was shipped ahead of tasks 16-23 on purpose, with the calculator and Wayfinder hidden from the nav and the Home tiles (their routes still parse; put the two `NAV` entries in `crates/game-logic/src/routes.rs` and the Home tile back when they ship).
+
+- `netlify.toml`: publishes `dist/`, rewrites unknown paths to `index.html` (status 200), `application/wasm` for `.wasm`, immutable caching for hashed files and `/data/*`, `no-cache` for `index.html`, `manifest.json` and `maps.json`, basic security headers.
+- `.github/workflows/deploy.yml`: every push to `main` runs `cargo xtask site --fetch` and `netlify deploy --prod --dir dist` (5m44s on the first run). Secrets `NETLIFY_AUTH_TOKEN` and `NETLIFY_SITE_ID` are set on the repo. Manual dispatch deploys a preview unless `production` is ticked.
+- The repository uses SHA-256 git objects, which `actions/checkout` cannot fetch, so both workflows check out by hand. This was also why `ci` failed before.
+- Checked on the live site with `curl`: deep link `/monsters/wolf` returns 200, `.wasm` is `application/wasm` and brotli-compressed, the gzip data blob is served raw and its size matches the manifest (no double compression).
+
+Still open from task 24: nightly rebuild when the upstream game version changes, `budget::check` and its tests, first-load size and time on a throttled connection, the sticky-header check, a `/maps/*` immutable cache rule, and recording Lighthouse numbers. Unknown paths return the app shell, not a real 404, until task 23. The Netlify token used for the first deploy was pasted into a chat: revoke it and replace the secret.
+
 ## Next: tasks 16-24
 
-Wayfinder (16), calculator and optimizer (17-22), SEO and ship (23-24).
+Wayfinder (16), calculator and optimizer (17-22), prerendering and SEO (23), and the rest of the deploy work (24, see above).
 
 ## Open decisions and risks
 
