@@ -231,7 +231,7 @@ fn monster_detail(ds: &Dataset, id: &str) -> AnyView {
             .locations
             .iter()
             .filter_map(|m| ds.maps.get(m.index()))
-            .map(|m| view! { <li><a href=Route::Map(m.id.clone()).path()>{m.name.clone()}</a></li> })
+            .map(|m| view! { <li><a href=format!("{}?focus={}", Route::Map(m.id.clone()).path(), a.id)>{m.name.clone()}</a></li> })
             .collect_view();
         view! { <section class="detail-section" data-found-in><h2>"Found in"</h2><ul>{links}</ul></section> }
     });

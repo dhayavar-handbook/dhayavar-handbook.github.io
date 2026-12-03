@@ -17,12 +17,19 @@ use wasm_bindgen::JsValue;
 pub struct Router {
     /// Path of the current page (no query string or fragment).
     path: RwSignal<String>,
+    /// Query string of the current location, without the `?`.
+    query: RwSignal<String>,
 }
 
 impl Router {
     /// The page for the current location; `None` means "not found".
     pub fn route(&self) -> Option<Route> {
         Route::parse(&self.path.get())
+    }
+
+    /// The value of query parameter `name` in the current location, decoded.
+    pub fn query_param(&self, name: &str) -> Option<String> {
+        self.query.with(|q| param_of(q, name))
     }
 
     /// Shows `target` (a path, possibly with query or fragment) and adds a
@@ -34,6 +41,7 @@ impl Router {
             let _ = history.push_state_with_url(&JsValue::NULL, "", Some(target));
         }
         self.path.set(path_of(target).to_string());
+        self.query.set(query_of(target).to_string());
         if let Some(top) = document().document_element() {
             top.set_scroll_top(0);
         }
@@ -43,6 +51,54 @@ impl Router {
 /// The router of the surrounding [`AppRouter`].
 pub fn use_router() -> Router {
     expect_context::<Router>()
+}
+
+/// The query part of `target`: after the `?`, before any `#`; empty if none.
+fn query_of(target: &str) -> &str {
+    let before_fragment = target.split('#').next().unwrap_or("");
+    before_fragment.split_once('?').map_or("", |(_, q)| q)
+}
+
+/// The decoded value of parameter `name` in query string `query`.
+fn param_of(query: &str, name: &str) -> Option<String> {
+    query
+        .split('&')
+        .filter_map(|pair| pair.split_once('='))
+        .find(|(k, _)| *k == name)
+        .map(|(_, v)| decode_component(v))
+}
+
+/// Percent-decodes a query value (`%20` and `+` become spaces); a malformed
+/// escape is kept as written.
+fn decode_component(v: &str) -> String {
+    let bytes = v.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        let hex = bytes
+            .get(i + 1..i + 3)
+            .and_then(|h| std::str::from_utf8(h).ok())
+            .and_then(|h| u8::from_str_radix(h, 16).ok());
+        match (bytes[i], hex) {
+            (b'+', _) => out.push(b' '),
+            (b'%', Some(byte)) => {
+                out.push(byte);
+                i += 2;
+            }
+            (b, _) => out.push(b),
+        }
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+fn current_query() -> String {
+    window()
+        .location()
+        .search()
+        .unwrap_or_default()
+        .trim_start_matches('?')
+        .to_string()
 }
 
 /// The path part of `target`: everything before a `?` or `#`.
@@ -87,10 +143,14 @@ fn current_path() -> String {
 pub fn AppRouter(children: Children) -> impl IntoView {
     let router = Router {
         path: RwSignal::new(current_path()),
+        query: RwSignal::new(current_query()),
     };
     provide_context(router);
 
-    on_window(ev::popstate, move |_| router.path.set(current_path()));
+    on_window(ev::popstate, move |_| {
+        router.path.set(current_path());
+        router.query.set(current_query());
+    });
     on_window(ev::click, move |event| {
         if event.default_prevented() || event.button() != 0 {
             return;
@@ -176,5 +236,25 @@ mod tests {
         assert_eq!(path_of("/items?x=1"), "/items");
         assert_eq!(path_of("/items#top"), "/items");
         assert_eq!(path_of("/items"), "/items");
+    }
+}
+
+#[cfg(test)]
+mod query_tests {
+    use super::*;
+
+    #[test]
+    fn query_of_is_what_follows_the_question_mark_up_to_the_fragment() {
+        assert_eq!(query_of("/maps/a?focus=wolf#x"), "focus=wolf");
+        assert_eq!(query_of("/maps/a"), "");
+        assert_eq!(query_of("/maps/a#frag?not=query"), "");
+    }
+
+    #[test]
+    fn params_are_decoded_and_missing_ones_are_none() {
+        assert_eq!(param_of("a=1&focus=cave%20exit+2", "focus").as_deref(), Some("cave exit 2"));
+        assert_eq!(param_of("a=1", "focus"), None);
+        assert_eq!(param_of("focus=100%", "focus").as_deref(), Some("100%"));
+        assert_eq!(param_of("focus=%zz", "focus").as_deref(), Some("%zz"));
     }
 }

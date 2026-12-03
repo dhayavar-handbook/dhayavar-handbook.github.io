@@ -321,7 +321,7 @@ async fn monster_drawer_lists_drops_with_percent() {
     let drops = page.text("[data-drawer] [data-drops]");
     assert!(drops.contains("Healing Potion") && drops.contains("25%"), "{drops}");
     assert!(drops.contains("Gold") && drops.contains("100%") && drops.contains("10-20"), "{drops}");
-    let found = page.q("[data-drawer] [data-found-in] a[href=\"/maps/fallhaven\"]");
+    let found = page.q("[data-drawer] [data-found-in] a[href=\"/maps/fallhaven?focus=wolf\"]");
     assert!(found.is_some(), "Found in links the map");
     let effects = page.text("[data-drawer] [data-effects]");
     assert!(effects.contains("When it hits you"), "{effects}");

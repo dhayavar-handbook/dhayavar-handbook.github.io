@@ -228,7 +228,7 @@ async fn npc_gives_items_together_with_the_quest() {
     let page = open("/npcs/innkeeper").await;
     let gives = page.text("[data-gives]");
     assert!(gives.contains("Iron Sword") && gives.contains("Lost Ring"), "{gives}");
-    assert!(page.q("[data-locations] a[href=\"/maps/fallhaven\"]").is_some());
+    assert!(page.q("[data-locations] a[href=\"/maps/fallhaven?focus=innkeeper\"]").is_some());
 }
 
 // ---- Conditions ----

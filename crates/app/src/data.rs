@@ -6,7 +6,7 @@
 //! hostile file cannot make the page allocate without bound.
 
 use dhayavar_model::blob::FORMAT_VERSION;
-use dhayavar_model::{Dataset, Manifest, TextBlob};
+use dhayavar_model::{Dataset, Manifest, MapDetails, MapImages, TextBlob};
 use js_sys::{Reflect, Uint8Array};
 use leptos::prelude::*;
 use std::rc::Rc;
@@ -59,13 +59,74 @@ pub fn use_text() -> TextResource {
     LocalResource::new(|| async { load_text().await })
 }
 
-async fn load_text() -> Result<Rc<TextBlob>, String> {
+/// The decoded bytes of the data blob `name` (`text`, `maps`).
+async fn load_blob(name: &str) -> Result<Vec<u8>, String> {
     let manifest = fetch_manifest().await?;
-    let file = manifest.file("text").ok_or("manifest.json lists no text data")?;
+    let file = manifest
+        .file(name)
+        .ok_or_else(|| format!("manifest.json lists no {name} data"))?;
     let response = fetch(&format!("/data/{}", file.name_hashed)).await?;
-    let bytes = gunzip(response, file.bytes_raw as usize).await?;
+    gunzip(response, file.bytes_raw as usize).await
+}
+
+async fn load_text() -> Result<Rc<TextBlob>, String> {
+    let bytes = load_blob("text").await?;
     let text = TextBlob::from_bytes(&bytes).map_err(|e| e.to_string())?;
     Ok(Rc::new(text))
+}
+
+/// Objects of every map (the `maps` blob), loaded when a map page first needs them.
+pub type MapDetailsResource = LocalResource<Result<Rc<MapDetails>, String>>;
+
+/// Map objects that are already loaded: for tests and previews.
+pub fn map_details_resource_from(details: MapDetails) -> MapDetailsResource {
+    let details = Rc::new(details);
+    LocalResource::new(move || {
+        let details = details.clone();
+        async move { Ok(details) }
+    })
+}
+
+/// The map objects: an ancestor's resource (tests) wins, otherwise the
+/// caller starts the fetch.
+pub fn use_map_details() -> MapDetailsResource {
+    if let Some(d) = use_context::<MapDetailsResource>() {
+        return d;
+    }
+    LocalResource::new(|| async {
+        let bytes = load_blob("maps").await?;
+        let details = MapDetails::from_bytes(&bytes).map_err(|e| e.to_string())?;
+        Ok(Rc::new(details))
+    })
+}
+
+/// `maps/maps.json`: which image file shows each map.
+pub type MapImagesResource = LocalResource<Result<Rc<MapImages>, String>>;
+
+/// Map images that are already known: for tests and previews.
+pub fn map_images_resource_from(images: MapImages) -> MapImagesResource {
+    let images = Rc::new(images);
+    LocalResource::new(move || {
+        let images = images.clone();
+        async move { Ok(images) }
+    })
+}
+
+pub fn use_map_images() -> MapImagesResource {
+    if let Some(i) = use_context::<MapImagesResource>() {
+        return i;
+    }
+    LocalResource::new(|| async {
+        let text = fetch("/maps/maps.json").await?.text().map_err(js_err)?;
+        let text = JsFuture::from(text)
+            .await
+            .map_err(js_err)?
+            .as_string()
+            .unwrap_or_default();
+        let images: MapImages =
+            serde_json::from_str(&text).map_err(|e| format!("maps.json does not parse: {e}"))?;
+        Ok(Rc::new(images))
+    })
 }
 
 /// The shared dataset resource. Panics if [`provide_dataset`] was not called.
