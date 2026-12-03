@@ -3,6 +3,7 @@
 //! Everything here is pure and wasm32-compatible (no file or thread access).
 
 pub mod cost;
+pub mod effects;
 pub mod exp;
 pub mod routes;
 pub mod site;

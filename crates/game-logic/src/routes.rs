@@ -145,6 +145,14 @@ impl Route {
         })
     }
 
+    /// Where a retired path now lives (`/categories` is part of Items), or
+    /// `None` when `path` is not a retired path.
+    pub fn redirect(path: &str) -> Option<Route> {
+        let path = path.split(['?', '#']).next().unwrap_or("");
+        let path = path.strip_suffix('/').unwrap_or(path);
+        (path == "/categories").then_some(Route::Items)
+    }
+
     /// True when this route is `section` or one of its detail pages, so the
     /// nav can keep the section highlighted on a detail page.
     pub fn in_section(&self, section: &Route) -> bool {
@@ -306,5 +314,19 @@ mod tests {
         assert!(Route::Monsters.in_section(&Route::Monsters));
         assert!(!Route::Monster("wolf".into()).in_section(&Route::Items));
         assert!(!Route::Credits.in_section(&Route::Monsters));
+    }
+}
+
+#[cfg(test)]
+mod redirect_tests {
+    use super::*;
+
+    #[test]
+    fn retired_paths_redirect_and_pages_do_not() {
+        assert_eq!(Route::redirect("/categories"), Some(Route::Items));
+        assert_eq!(Route::redirect("/categories/"), Some(Route::Items));
+        assert_eq!(Route::redirect("/categories?x=1"), Some(Route::Items));
+        assert_eq!(Route::redirect("/items"), None);
+        assert_eq!(Route::redirect("/categories/sword"), None);
     }
 }

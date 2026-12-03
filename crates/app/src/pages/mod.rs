@@ -1,7 +1,11 @@
 //! Pages. Only Credits and the not-found page are real so far; the other
 //! routes show a placeholder until their tasks build them.
 
+pub mod common;
 pub mod credits;
+pub mod home;
+pub mod items;
+pub mod monsters;
 
 use crate::router::use_router;
 use dhayavar_game_logic::routes::Route;
@@ -18,6 +22,9 @@ pub fn Pages() -> impl IntoView {
     let section = Memo::new(move |_| router.route().map(|r| r.list()));
     move || match section.get() {
         Some(Route::Credits) => credits::CreditsPage().into_any(),
+        Some(Route::Home) => home::HomePage().into_any(),
+        Some(Route::Items) => items::ItemsPage().into_any(),
+        Some(Route::Monsters) => monsters::MonstersPage().into_any(),
         Some(route) => view! { <Placeholder route/> }.into_any(),
         None => view! { <NotFound/> }.into_any(),
     }

@@ -62,11 +62,23 @@ pub fn page_path(href: &str, origin: &str) -> Option<String> {
     Route::parse(rest).map(|_| rest.to_string())
 }
 
+/// The browser's current path. A retired path (`/categories`) is replaced in
+/// the address bar by the page that took over, so old links keep working.
 fn current_path() -> String {
-    window()
+    let path = window()
         .location()
         .pathname()
-        .unwrap_or_else(|_| "/".to_string())
+        .unwrap_or_else(|_| "/".to_string());
+    match Route::redirect(&path) {
+        Some(route) => {
+            let target = route.path();
+            if let Ok(history) = window().history() {
+                let _ = history.replace_state_with_url(&JsValue::NULL, "", Some(&target));
+            }
+            target
+        }
+        None => path,
+    }
 }
 
 /// Provides the [`Router`] to its children and wires the browser to it:
