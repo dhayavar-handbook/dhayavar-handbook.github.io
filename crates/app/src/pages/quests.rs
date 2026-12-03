@@ -213,7 +213,7 @@ fn stage_view(
                 <svg viewBox=format!("0 0 {width} 100") preserveAspectRatio="none" aria-hidden="true">{shapes}</svg>
                 <span class=format!("stage-node lane-{}", row.lane % 4) class:is-end=end style=format!("left:{node_left}px")></span>
             </div>
-            <div class="stage-card">
+            <div class=format!("stage-card lane-{}", row.lane % 4)>
                 {end.then(|| view! { <span class="badge badge-end">"END"</span> })}
                 <p class="stage-text">{story}</p>
                 {has_set_by.then(|| view! { <p class="stage-meta">"Set by"</p><ul class="stage-list">{set_by}</ul> })}

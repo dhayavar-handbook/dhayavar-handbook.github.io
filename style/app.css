@@ -432,6 +432,10 @@ kbd {
   border: var(--border) solid var(--ink);
   box-shadow: var(--shadow);
 }
+.stage-card.lane-0 { border-color: var(--lane-0); }
+.stage-card.lane-1 { border-color: var(--lane-1); }
+.stage-card.lane-2 { border-color: var(--lane-2); }
+.stage-card.lane-3 { border-color: var(--lane-3); }
 .stage-text { margin: 0 0 6px; }
 .stage-meta { margin: 4px 0 0; color: var(--ink-soft); }
 .stage-list { margin: 0; padding-left: 1.2em; }
