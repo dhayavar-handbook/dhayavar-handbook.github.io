@@ -2,10 +2,13 @@
 //! routes show a placeholder until their tasks build them.
 
 pub mod common;
+pub mod conditions;
 pub mod credits;
 pub mod home;
 pub mod items;
 pub mod monsters;
+pub mod npcs;
+pub mod quests;
 
 use crate::router::use_router;
 use dhayavar_game_logic::routes::Route;
@@ -25,6 +28,9 @@ pub fn Pages() -> impl IntoView {
         Some(Route::Home) => home::HomePage().into_any(),
         Some(Route::Items) => items::ItemsPage().into_any(),
         Some(Route::Monsters) => monsters::MonstersPage().into_any(),
+        Some(Route::Npcs) => npcs::NpcsPage().into_any(),
+        Some(Route::Conditions) => conditions::ConditionsPage().into_any(),
+        Some(Route::Quests) => quests::QuestsPage().into_any(),
         Some(route) => view! { <Placeholder route/> }.into_any(),
         None => view! { <NotFound/> }.into_any(),
     }

@@ -385,3 +385,55 @@ kbd {
 .mini-table { border-collapse: collapse; width: 100%; }
 .mini-table th, .mini-table td { text-align: left; padding: 3px 8px; border-bottom: 1px solid var(--ink-soft); }
 .mini-table .num { text-align: right; }
+
+/* ---- badges ---- */
+.badge {
+  display: inline-block;
+  padding: 0 8px;
+  border: var(--border) solid var(--ink);
+  background: var(--white);
+  text-transform: uppercase;
+  font-size: 0.85em;
+}
+.badge-danger { background: var(--danger); color: var(--white); border-color: var(--ink); }
+.badge-good { background: var(--accent); }
+.badge-end { background: var(--ink); color: var(--paper); margin-bottom: 6px; }
+
+/* ---- quest graph ---- */
+.quest-graph { --lane-0: var(--ink); --lane-1: #c98a00; --lane-2: #2b6cb0; --lane-3: #2f855a; margin-top: 12px; }
+.stage-row { display: flex; gap: 12px; align-items: stretch; }
+.stage-gutter { position: relative; flex: none; min-height: 72px; }
+.stage-gutter svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.stage-gutter line, .stage-gutter path { stroke-width: 3; vector-effect: non-scaling-stroke; }
+.stage-gutter .lane-0 { stroke: var(--lane-0); }
+.stage-gutter .lane-1 { stroke: var(--lane-1); }
+.stage-gutter .lane-2 { stroke: var(--lane-2); }
+.stage-gutter .lane-3 { stroke: var(--lane-3); }
+.stage-node {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin-top: -7px;
+  background: var(--paper);
+  border: var(--border) solid var(--ink);
+}
+.stage-node.lane-0 { background: var(--lane-0); }
+.stage-node.lane-1 { background: var(--lane-1); }
+.stage-node.lane-2 { background: var(--lane-2); }
+.stage-node.lane-3 { background: var(--lane-3); }
+.stage-node.is-end { outline: 3px solid var(--ink); outline-offset: 2px; }
+.stage-card {
+  flex: 1;
+  min-width: 0;
+  margin: 6px 0;
+  padding: 8px 12px;
+  background: var(--white);
+  border: var(--border) solid var(--ink);
+  box-shadow: var(--shadow);
+}
+.stage-text { margin: 0 0 6px; }
+.stage-meta { margin: 4px 0 0; color: var(--ink-soft); }
+.stage-list { margin: 0; padding-left: 1.2em; }
+.stage-xp { margin: 6px 0 0; font-weight: bold; }
+.stage-fold { padding: 8px 0 8px calc(var(--lane-w) + 12px); }

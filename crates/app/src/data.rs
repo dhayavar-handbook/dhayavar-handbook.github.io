@@ -6,7 +6,7 @@
 //! hostile file cannot make the page allocate without bound.
 
 use dhayavar_model::blob::FORMAT_VERSION;
-use dhayavar_model::{Dataset, Manifest};
+use dhayavar_model::{Dataset, Manifest, TextBlob};
 use js_sys::{Reflect, Uint8Array};
 use leptos::prelude::*;
 use std::rc::Rc;
@@ -36,6 +36,36 @@ pub fn provide_dataset() {
     if use_context::<DatasetResource>().is_none() {
         provide_context(LocalResource::new(|| async { load().await }));
     }
+}
+
+/// The quest log text, loaded when a quest page first asks for it.
+pub type TextResource = LocalResource<Result<Rc<TextBlob>, String>>;
+
+/// A text resource that is already loaded: for tests and previews.
+pub fn text_resource_from(text: TextBlob) -> TextResource {
+    let text = Rc::new(text);
+    LocalResource::new(move || {
+        let text = text.clone();
+        async move { Ok(text) }
+    })
+}
+
+/// The quest text: an ancestor's resource (tests) wins, otherwise the caller
+/// starts the fetch (the browser caches the file between visits).
+pub fn use_text() -> TextResource {
+    if let Some(text) = use_context::<TextResource>() {
+        return text;
+    }
+    LocalResource::new(|| async { load_text().await })
+}
+
+async fn load_text() -> Result<Rc<TextBlob>, String> {
+    let manifest = fetch_manifest().await?;
+    let file = manifest.file("text").ok_or("manifest.json lists no text data")?;
+    let response = fetch(&format!("/data/{}", file.name_hashed)).await?;
+    let bytes = gunzip(response, file.bytes_raw as usize).await?;
+    let text = TextBlob::from_bytes(&bytes).map_err(|e| e.to_string())?;
+    Ok(Rc::new(text))
 }
 
 /// The shared dataset resource. Panics if [`provide_dataset`] was not called.
@@ -89,7 +119,7 @@ pub fn fill_version(dataset: &mut Dataset, manifest: &Manifest) {
     }
 }
 
-async fn load() -> Result<Rc<Dataset>, String> {
+async fn fetch_manifest() -> Result<Manifest, String> {
     let manifest: Manifest = {
         let text = fetch(MANIFEST_URL).await?.text().map_err(js_err)?;
         let text = JsFuture::from(text)
@@ -105,6 +135,11 @@ async fn load() -> Result<Rc<Dataset>, String> {
             manifest.format, FORMAT_VERSION
         ));
     }
+    Ok(manifest)
+}
+
+async fn load() -> Result<Rc<Dataset>, String> {
+    let manifest = fetch_manifest().await?;
     let core = manifest
         .file("core")
         .ok_or("manifest.json lists no core data")?;

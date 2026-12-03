@@ -226,6 +226,26 @@ fn condition_line(apply: &CondApply, dataset: &Dataset, obj: &str, subj: &str) -
     }
 }
 
+
+/// What an actor condition does while it lasts: its stat changes, then what
+/// happens each round and each full round, as plain lines.
+pub fn describe_condition(condition: &dhayavar_model::Condition) -> Vec<String> {
+    let mut lines = stat_lines(&condition.effect.stats);
+    lines.extend(points_line(condition.effect.hp_min, condition.effect.hp_max, "HP"));
+    lines.extend(points_line(condition.effect.ap_min, condition.effect.ap_max, "AP"));
+    for (prefix, effect) in [("Each round", &condition.round_effect), ("Each full round", &condition.full_round_effect)] {
+        let mut each = stat_lines(&effect.stats);
+        each.extend(points_line(effect.hp_min, effect.hp_max, "HP"));
+        each.extend(points_line(effect.ap_min, effect.ap_max, "AP"));
+        for line in each {
+            let mut chars = line.chars();
+            let lower: String = chars.next().map(|c| c.to_ascii_lowercase()).into_iter().chain(chars).collect();
+            lines.push(format!("{prefix}: {lower}"));
+        }
+    }
+    lines
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -371,5 +391,51 @@ mod tests {
         };
         let g = describe(&set, &ds, Perspective::Item);
         assert_eq!(g[0].lines, vec!["Gives the enemy an unknown condition x1".to_string()]);
+    }
+}
+
+#[cfg(test)]
+mod condition_tests {
+    use super::*;
+    use dhayavar_model::{Condition, StatChanges};
+
+    fn condition(effect: Effect, round: Effect, full: Effect) -> Condition {
+        Condition {
+            id: "c".into(),
+            name: "C".into(),
+            icon: None,
+            description: String::new(),
+            category: String::new(),
+            stackable: false,
+            positive: false,
+            effect,
+            round_effect: round,
+            full_round_effect: full,
+            applied_by: vec![],
+            cured_by: vec![],
+        }
+    }
+
+    #[test]
+    fn condition_effect_sentence_covers_stats_and_each_round_changes() {
+        let c = condition(
+            Effect { stats: StatChanges { attack_chance: -10, move_cost: 5, ..Default::default() }, ..Default::default() },
+            Effect { hp_min: -2, hp_max: -2, ..Default::default() },
+            Effect { ap_min: -1, ap_max: -1, ..Default::default() },
+        );
+        assert_eq!(
+            describe_condition(&c),
+            vec![
+                "-10% attack chance".to_string(),
+                "+5 move cost".to_string(),
+                "Each round: loses 2 HP".to_string(),
+                "Each full round: costs 1 AP".to_string(),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_condition_with_no_effect_has_no_lines() {
+        assert!(describe_condition(&condition(Effect::default(), Effect::default(), Effect::default())).is_empty());
     }
 }
