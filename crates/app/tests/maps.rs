@@ -237,6 +237,46 @@ async fn wheel_zooms_the_viewport_around_the_cursor() {
     assert!(ev.default_prevented(), "the page does not scroll while zooming the map");
 }
 
+fn finger(kind: &str, id: i32, x: i32, y: i32) -> web_sys::PointerEvent {
+    let init = web_sys::PointerEventInit::new();
+    init.set_pointer_id(id);
+    init.set_client_x(x);
+    init.set_client_y(y);
+    init.set_bubbles(true);
+    init.set_cancelable(true);
+    web_sys::PointerEvent::new_with_event_init_dict(kind, &init).unwrap()
+}
+
+fn scale_of(content: &web_sys::HtmlElement) -> f64 {
+    let transform = content.style().get_property_value("transform").unwrap();
+    transform.rsplit("scale(").next().unwrap().trim_end_matches(')').parse().unwrap()
+}
+
+#[wasm_bindgen_test]
+async fn two_fingers_pinch_to_zoom_the_map() {
+    let page = open("/maps").await;
+    let viewport = page.q("[data-viewport]").unwrap();
+    let content: web_sys::HtmlElement = page.q("[data-viewport-content]").unwrap().unchecked_into();
+    let before = scale_of(&content);
+    let r = viewport.get_bounding_client_rect();
+    let (cx, cy) = ((r.left() + r.width() / 2.0) as i32, (r.top() + r.height() / 2.0) as i32);
+    viewport.dispatch_event(&finger("pointerdown", 1, cx - 40, cy)).unwrap();
+    viewport.dispatch_event(&finger("pointerdown", 2, cx + 40, cy)).unwrap();
+    // Spread the fingers to twice the distance: the zoom doubles.
+    viewport.dispatch_event(&finger("pointermove", 1, cx - 80, cy)).unwrap();
+    viewport.dispatch_event(&finger("pointermove", 2, cx + 80, cy)).unwrap();
+    tick().await;
+    let spread = scale_of(&content);
+    assert!(spread > before * 1.5, "spreading zooms in: {before} -> {spread}");
+    // Bring them back together: it zooms out again.
+    viewport.dispatch_event(&finger("pointermove", 1, cx - 20, cy)).unwrap();
+    viewport.dispatch_event(&finger("pointermove", 2, cx + 20, cy)).unwrap();
+    tick().await;
+    assert!(scale_of(&content) < spread, "pinching in zooms out");
+    viewport.dispatch_event(&finger("pointerup", 1, cx, cy)).unwrap();
+    viewport.dispatch_event(&finger("pointerup", 2, cx, cy)).unwrap();
+}
+
 // ---- local map ----
 
 #[wasm_bindgen_test]
