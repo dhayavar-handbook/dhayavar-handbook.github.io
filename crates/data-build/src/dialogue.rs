@@ -11,13 +11,17 @@
 //!   hands over to the Dark spirit before the fight). A speaker without
 //!   combat stats has no monster entry: nothing is linked and a
 //!   [`Warning::HostileWithoutStats`] is reported;
-//! * it reaches a `spawnAll` reward whose spawn area brings in a monster with
-//!   combat stats that fights: one without a conversation, or whose own
-//!   conversation reaches a fight with itself speaking. Spawned actors without
-//!   stats (friendly guards, an NPC moving elsewhere) are not linked.
+//! * it reaches a `spawnAll` reward whose spawn area brings in the same
+//!   character as a monster that fights (the dealer who starts the tavern
+//!   brawl, the snake master who drops the act): same display name, combat
+//!   stats, and no conversation or one whose own conversation reaches a fight
+//!   with itself speaking. Other spawns are quest events, not the actor turning
+//!   hostile (a giant snake appearing on a quest step, a guard that moves
+//!   elsewhere), and are not linked.
 //!
-//! Both rules (counting a `switchToNPC` speaker, and only fighting spawned
-//! monsters) were accepted in the task 5 review.
+//! The rules (counting a `switchToNPC` speaker, and only fighting spawned
+//! monsters) were accepted in the task 5 review; the same-name condition on
+//! spawns was added after the owner found quest spawns listed as hostility.
 
 use crate::conversation::Conversations;
 use crate::pipeline::Built;
@@ -32,6 +36,11 @@ const REMOVE_ALL: i64 = MAGNITUDE_REMOVE_ALL as i64;
 pub fn link(cx: &Conversations, built: &mut Built, warnings: &mut Vec<Warning>) {
     link_hostility(cx, built, warnings);
     link_conditions(cx, &mut built.core, warnings);
+}
+
+/// Two actors are the same character when their display names match.
+fn names_match(a: &str, b: &str) -> bool {
+    a.trim().eq_ignore_ascii_case(b.trim())
 }
 
 fn link_hostility(cx: &Conversations, ds: &mut Built, warnings: &mut Vec<Warning>) {
@@ -57,7 +66,8 @@ fn link_hostility(cx: &Conversations, ds: &mut Built, warnings: &mut Vec<Warning
                 let (Some(map), Some(area)) = (r.map_name.as_deref(), r.reward_id.as_deref()) else {
                     continue;
                 };
-                links.extend(ds.spawn_area_monsters(map, area).into_iter().filter(|&s| fights(s)));
+                let same_name = |s: ActorIdx| names_match(&ds.actors[s.index()].name, &ds.actors[a].name);
+                links.extend(ds.spawn_area_monsters(map, area).into_iter().filter(|&s| fights(s) && same_name(s)));
             }
         }
         hostile.push(links.into_iter().collect());

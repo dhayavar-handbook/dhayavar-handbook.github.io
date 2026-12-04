@@ -50,6 +50,8 @@ Still open from task 24: nightly rebuild when the upstream game version changes,
 
 Map viewport: two-finger pinch zooms around the fingers and pans with their midpoint.
 
+"Can turn hostile" now counts a spawn only when it is the same character (same name) as the NPC; other spawns are quest events.
+
 Quest log revisions: stage cards take their border colour from the branch lane. Quests the game hides from its own log (`showInLog` 0, 73 of 213: development flags and behaviour hacks) are left out of the list, search, Home count and NPC/item links; their URLs still resolve. Effect sentences on item and monster pages link condition names to the condition page.
 
 ## Next: tasks 16-24

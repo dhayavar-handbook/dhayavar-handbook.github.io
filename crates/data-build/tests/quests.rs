@@ -231,9 +231,10 @@ fn brightport_gunfrykstill_spawned_guards_are_friendly_so_nothing_links() {
     assert!(ds.actors[actor(&ds, "brightport_gunfrykstill").index()].can_turn_hostile.is_empty());
 }
 
-/// The blackjack dealer's conversation spawns `_evil` variants of the dealer
-/// and a gambler, which fight: those are linked. A spawned talker without a
-/// fight reply is not.
+/// The blackjack dealer's conversation spawns an `_evil` variant of the dealer
+/// (same name, fights): that is the dealer turning hostile and it is linked.
+/// The gambler who joins the brawl is another character, and a spawned talker
+/// without a fight reply is not the dealer either: neither is linked.
 #[test]
 fn brimhaven_blackjack_dealer_links_spawned_fighters() {
     let monsters = json!([
@@ -255,10 +256,24 @@ fn brimhaven_blackjack_dealer_links_spawned_fighters() {
         + &spawn("guard", "brv_tavern_guard");
     let (ds, _) = build_dataset(game(monsters, phrases, json!([]), vec![map("brimhaven_tavern_west_back", &objects)]));
     let dealer = &ds.actors[actor(&ds, "brv_blackjack_dealer").index()];
-    assert_eq!(
-        dealer.can_turn_hostile,
-        [actor(&ds, "brv_blackjack_dealer_evil"), actor(&ds, "brv_blackjack_gambler1_evil")]
-    );
+    assert_eq!(dealer.can_turn_hostile, [actor(&ds, "brv_blackjack_dealer_evil")]);
+}
+
+/// A quest step that spawns a monster (a giant snake after Bela's story) is an
+/// event, not Bela turning hostile.
+#[test]
+fn a_quest_step_that_spawns_another_monster_is_not_hostility() {
+    let monsters = json!([
+        { "id": "bela", "name": "Bela", "phraseID": "bela_gsnake_11" },
+        { "id": "giant_snake", "name": "Giant snake", "maxHP": 40, "attackChance": 70 }
+    ]);
+    let phrases = json!([
+        { "id": "bela_gsnake_11", "message": "Pay your tab.", "rewards": [
+            { "rewardType": "spawnAll", "rewardID": "snake", "mapName": "gapfiller2" } ] }
+    ]);
+    let maps = vec![map("gapfiller2", &spawn("snake", "giant_snake"))];
+    let (ds, _) = build_dataset(game(monsters, phrases, json!([]), maps));
+    assert!(ds.actors[actor(&ds, "bela").index()].can_turn_hostile.is_empty());
 }
 
 #[test]
