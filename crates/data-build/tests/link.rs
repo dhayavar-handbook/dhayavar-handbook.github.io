@@ -75,7 +75,9 @@ fn world() -> RawGame {
         quests: records("questlist", json!([
             { "id": "bonemeal", "name": "Bonemeal", "showInLog": 1, "stages": [
                 { "progress": 10, "logText": "Find bones.", "rewardExperience": 100 },
-                { "progress": 100, "logText": "Done.", "finishesQuest": 1 } ] }
+                { "progress": 100, "logText": "Done.", "finishesQuest": 1 } ] },
+            { "id": "base_nondisplay", "name": "base_nondisplay", "showInLog": 1, "stages": [
+                { "progress": 1, "logText": "Developers Debug Version active" } ] }
         ])),
         ..RawGame::default()
     }
@@ -97,6 +99,14 @@ fn condition<'a>(ds: &'a Dataset, id: &str) -> &'a Condition {
 
 fn droplist_idx(ds: &Dataset, id: &str) -> DroplistIdx {
     DroplistIdx(ds.droplists.iter().position(|x| x.id == id).unwrap() as u32)
+}
+
+#[test]
+fn a_quest_named_after_its_id_is_not_shown_even_if_the_game_flags_it() {
+    let (ds, _) = link(&world());
+    let show = |id: &str| ds.quests.iter().find(|q| q.id == id).unwrap().show_in_log;
+    assert!(show("bonemeal"));
+    assert!(!show("base_nondisplay"), "the debug marker has showInLog 1 but no real name");
 }
 
 #[test]

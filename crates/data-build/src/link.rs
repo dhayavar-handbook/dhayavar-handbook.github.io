@@ -126,11 +126,15 @@ fn category(c: &RawItemCategory) -> ItemCategory {
     }
 }
 
+/// A quest belongs in the web quest list when the game shows it in its quest
+/// log and it has a real name. A name equal to the id means nobody named it:
+/// `base_nondisplay` is flagged `showInLog` but is the developer debug marker.
 fn quest(q: &RawQuest) -> Quest {
+    let name = q.name.clone().unwrap_or_default();
     Quest {
         id: q.id.clone(),
-        name: q.name.clone().unwrap_or_default(),
-        show_in_log: q.show_in_log == Some(1),
+        show_in_log: q.show_in_log == Some(1) && name != q.id,
+        name,
         stages: q
             .stages
             .iter()
