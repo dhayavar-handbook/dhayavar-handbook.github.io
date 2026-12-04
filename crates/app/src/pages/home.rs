@@ -4,7 +4,7 @@
 use super::common::with_data;
 use crate::palette::hit_route;
 use dhayavar_game_logic::routes::Route;
-use dhayavar_model::{ActorKind, Dataset, EntityKind};
+use dhayavar_model::{Dataset, EntityKind};
 use leptos::prelude::*;
 
 /// Hits listed under the search box.
@@ -23,11 +23,11 @@ fn kind_label(kind: EntityKind) -> &'static str {
 
 /// (tile id, title, route, count) in the order of the spec.
 fn tiles(ds: &Dataset) -> Vec<(&'static str, &'static str, Route, Option<usize>)> {
-    let actors = |kind| ds.actors.iter().filter(|a| a.kind() == kind).count();
+    let actors = |npc: bool| ds.actors.iter().filter(|a| a.is_person() == npc).count();
     vec![
         ("items", "Items", Route::Items, Some(ds.items.len())),
-        ("monsters", "Monsters", Route::Monsters, Some(actors(ActorKind::Monster))),
-        ("npcs", "NPCs", Route::Npcs, Some(actors(ActorKind::Npc))),
+        ("monsters", "Monsters", Route::Monsters, Some(actors(false))),
+        ("npcs", "NPCs", Route::Npcs, Some(actors(true))),
         ("quests", "Quests", Route::Quests, Some(ds.quests.iter().filter(|q| q.show_in_log).count())),
         ("maps", "Maps", Route::Maps, Some(ds.maps.len())),
     ]

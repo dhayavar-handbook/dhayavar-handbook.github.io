@@ -7,7 +7,7 @@ use crate::icon::Icon;
 use crate::router::use_router;
 use crate::table::{Column, DataTable};
 use dhayavar_game_logic::routes::Route;
-use dhayavar_model::{Actor, ActorIdx, ActorKind, Dataset, QuestIdx};
+use dhayavar_model::{Actor, ActorIdx, Dataset, QuestIdx};
 use leptos::prelude::*;
 use std::rc::Rc;
 
@@ -70,7 +70,7 @@ fn NpcsView(ds: Rc<Dataset>) -> impl IntoView {
     let all: Vec<NpcRow> = ds
         .actors
         .iter()
-        .filter(|a| a.kind() == ActorKind::Npc)
+        .filter(|a| a.is_person())
         .map(|a| row_of(a, &ds))
         .collect();
     let (shop, quests, hostile) = (RwSignal::new(false), RwSignal::new(false), RwSignal::new(false));
@@ -96,7 +96,7 @@ fn NpcsView(ds: Rc<Dataset>) -> impl IntoView {
     });
     let known: Rc<dyn Fn(&str) -> bool> = {
         let ds = ds.clone();
-        Rc::new(move |id| ds.actors.iter().any(|a| a.id == id && a.kind() == ActorKind::Npc))
+        Rc::new(move |id| ds.actors.iter().any(|a| a.id == id && a.is_person()))
     };
     let detail: Rc<dyn Fn(String) -> AnyView> = {
         let ds = ds.clone();
@@ -129,7 +129,7 @@ fn NpcsView(ds: Rc<Dataset>) -> impl IntoView {
 }
 
 fn npc_detail(ds: &Dataset, id: &str) -> AnyView {
-    let Some((idx, a)) = ds.actors.iter().enumerate().find(|(_, a)| a.id == id && a.kind() == ActorKind::Npc) else {
+    let Some((idx, a)) = ds.actors.iter().enumerate().find(|(_, a)| a.id == id && a.is_person()) else {
         return ().into_any();
     };
     let me = ActorIdx(idx as u32);

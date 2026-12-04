@@ -72,8 +72,17 @@ fn link_hostility(cx: &Conversations, ds: &mut Built, warnings: &mut Vec<Warning
         }
         hostile.push(links.into_iter().collect());
     }
-    for (actor, links) in ds.actors.iter_mut().zip(hostile) {
+    // A monster whose conversation can end without a fight is a person who
+    // can be friendly (Unzel, Vacor); fighting is one way their talk can go.
+    let friendly: Vec<bool> = (0..ds.actors.len())
+        .map(|a| {
+            let fights_somewhere = cx.fights[a].iter().any(|&(_, s)| s == Some(ActorIdx(a as u32)));
+            is_monster(ActorIdx(a as u32)) && fights_somewhere && cx.reach[a].iter().any(|&p| cx.can_end_peacefully(p))
+        })
+        .collect();
+    for ((actor, links), friendly) in ds.actors.iter_mut().zip(hostile).zip(friendly) {
         actor.can_turn_hostile = links;
+        actor.friendly = friendly;
     }
     for (s, phrase) in without_stats {
         warnings.push(Warning::HostileWithoutStats {

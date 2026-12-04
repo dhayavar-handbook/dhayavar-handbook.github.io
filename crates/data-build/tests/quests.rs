@@ -276,6 +276,29 @@ fn a_quest_step_that_spawns_another_monster_is_not_hostility() {
     assert!(ds.actors[actor(&ds, "bela").index()].can_turn_hostile.is_empty());
 }
 
+/// A monster that talks and can fight, but whose conversation can also end
+/// peacefully, is a person the game happens to code as a monster (Unzel);
+/// one whose every path ends in a fight stays a monster.
+#[test]
+fn a_monster_that_can_be_talked_round_is_a_friendly_person() {
+    let monsters = json!([
+        { "id": "unzel", "name": "Unzel", "maxHP": 59, "attackChance": 80, "phraseID": "unzel" },
+        { "id": "ambusher", "name": "Ambusher", "maxHP": 20, "attackChance": 60, "phraseID": "ambush" }
+    ]);
+    let phrases = json!([
+        { "id": "unzel", "message": "Hello.", "replies": [
+            { "text": "Bye.", "nextPhraseID": "X" },
+            { "text": "Fight!", "nextPhraseID": "F" } ] },
+        { "id": "ambush", "message": "Die!", "replies": [{ "text": "Oh no.", "nextPhraseID": "F" }] }
+    ]);
+    let (ds, _) = build_dataset(game(monsters, phrases, json!([]), vec![]));
+    let unzel = &ds.actors[actor(&ds, "unzel").index()];
+    assert!(unzel.friendly && unzel.is_person());
+    assert_eq!(unzel.can_turn_hostile, [actor(&ds, "unzel")], "its fight stays linked");
+    let ambusher = &ds.actors[actor(&ds, "ambusher").index()];
+    assert!(!ambusher.friendly && !ambusher.is_person());
+}
+
 #[test]
 fn stage_without_prerequisite_warns() {
     let phrases = json!([

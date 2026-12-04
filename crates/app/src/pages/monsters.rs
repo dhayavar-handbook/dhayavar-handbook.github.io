@@ -111,7 +111,7 @@ fn MonstersView(ds: Rc<Dataset>) -> impl IntoView {
     let all: Vec<MonsterRow> = ds
         .actors
         .iter()
-        .filter(|a| a.kind() == ActorKind::Monster)
+        .filter(|a| a.kind() == ActorKind::Monster && !a.friendly)
         .map(|a| row_of(a, &ds))
         .collect();
     let mut classes: Vec<String> = all.iter().map(|r| r.class.clone()).filter(|c| !c.is_empty()).collect();

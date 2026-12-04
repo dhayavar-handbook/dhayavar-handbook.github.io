@@ -174,6 +174,17 @@ impl<'a> Conversations<'a> {
         }
     }
 
+    /// True if the conversation can stop at this phrase without a fight: no
+    /// reply to take, or a reply that leaves, opens a shop or does anything
+    /// but fight.
+    pub fn can_end_peacefully(&self, p: usize) -> bool {
+        let replies = self.live_replies(p);
+        replies.is_empty()
+            || replies.iter().any(|r| {
+                r.next_phrase_id.as_deref().filter(|n| !n.is_empty()).map_or(true, |n| is_command(n) && n != FIGHT)
+            })
+    }
+
     /// Phrase index a reply leads to, if it leads to a known phrase.
     pub fn next(&self, reply: &RawReply) -> Option<usize> {
         self.index.get(reply.next_phrase_id.as_deref()?).copied()

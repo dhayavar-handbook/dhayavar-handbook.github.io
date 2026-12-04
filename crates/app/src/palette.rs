@@ -297,6 +297,7 @@ mod tests {
             locations: vec![],
             quests: vec![],
             can_turn_hostile: vec![],
+            friendly: false,
         }
     }
 }

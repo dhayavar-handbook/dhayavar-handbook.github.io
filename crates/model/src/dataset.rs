@@ -105,6 +105,7 @@ mod tests {
             locations: vec![MapIdx(0)],
             quests: vec![],
             can_turn_hostile: vec![],
+            friendly: false,
         }
     }
 

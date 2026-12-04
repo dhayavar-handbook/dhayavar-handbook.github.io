@@ -84,6 +84,7 @@ fn actor(id: &str, name: &str, max_hp: u32) -> Actor {
         locations: vec![],
         quests: vec![],
         can_turn_hostile: vec![],
+        friendly: false,
     }
 }
 

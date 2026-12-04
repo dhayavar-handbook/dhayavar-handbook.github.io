@@ -368,6 +368,7 @@ impl Linker<'_> {
             // Filled by the quests stage (conversation walk).
             quests: Vec::new(),
             can_turn_hostile: Vec::new(),
+            friendly: false,
         }
     }
 }

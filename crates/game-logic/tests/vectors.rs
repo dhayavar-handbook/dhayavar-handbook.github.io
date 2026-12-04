@@ -120,6 +120,7 @@ fn actor(v: &ExpVector) -> Actor {
         locations: vec![],
         quests: vec![],
         can_turn_hostile: vec![],
+        friendly: false,
     }
 }
 

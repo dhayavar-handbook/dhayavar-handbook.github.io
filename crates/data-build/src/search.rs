@@ -20,10 +20,7 @@ pub fn build(ds: &Dataset) -> SearchIndex {
         add(EntityKind::Item, i, &x.name);
     }
     for (i, a) in ds.actors.iter().enumerate() {
-        let kind = match a.kind() {
-            ActorKind::Monster => EntityKind::Monster,
-            ActorKind::Npc => EntityKind::Npc,
-        };
+        let kind = if a.is_person() { EntityKind::Npc } else { EntityKind::Monster };
         add(kind, i, &a.name);
     }
     for (i, c) in ds.conditions.iter().enumerate() {

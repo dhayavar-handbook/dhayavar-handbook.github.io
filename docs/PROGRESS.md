@@ -52,6 +52,8 @@ Map viewport: two-finger pinch zooms around the fingers and pans with their midp
 
 "Can turn hostile" now counts a spawn only when it is the same character (same name) as the NPC; other spawns are quest events.
 
+Friendly monsters: a monster whose conversation can end without a fight (Unzel, Vacor, 89 in all) is listed with the NPCs, with its fight linked under "Can turn hostile"; its stats stay on the monster page (/monsters/<id>, reached from that link and the map).
+
 Quest log revisions: stage cards take their border colour from the branch lane. Quests the game hides from its own log (`showInLog` 0, 73 of 213: development flags and behaviour hacks) are left out of the list, search, Home count and NPC/item links; their URLs still resolve. Effect sentences on item and monster pages link condition names to the condition page.
 
 ## Next: tasks 16-24

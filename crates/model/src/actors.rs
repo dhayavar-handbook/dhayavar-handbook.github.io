@@ -73,9 +73,18 @@ pub struct Actor {
     pub quests: Vec<QuestIdx>,
     /// Monsters this NPC can turn into when made hostile.
     pub can_turn_hostile: Vec<ActorIdx>,
+    /// A monster entry whose conversation can end without a fight: a person
+    /// the game codes as a monster so it can be fought (Unzel, Vacor). The
+    /// site lists it with the NPCs; its fighting stats stay on the monster page.
+    pub friendly: bool,
 }
 
 impl Actor {
+    /// Listed with the NPCs: no combat stats, or a [`friendly`](Self::friendly) monster.
+    pub fn is_person(&self) -> bool {
+        self.kind() == ActorKind::Npc || self.friendly
+    }
+
     /// Monster iff it has any combat stats.
     pub fn kind(&self) -> ActorKind {
         if self.max_hp > 0 || self.attack_chance > 0 {
