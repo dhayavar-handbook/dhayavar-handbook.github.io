@@ -7,6 +7,7 @@ use crate::nav::Nav;
 use crate::pages::Pages;
 use crate::palette::{provide_palette_state, Palette};
 use crate::router::AppRouter;
+use crate::seo_head::SeoHead;
 use crate::spoiler::SpoilerGate;
 use crate::ROOT_ID;
 use leptos::prelude::*;
@@ -28,6 +29,7 @@ pub fn Shell() -> impl IntoView {
     view! {
         <AppRouter>
             <div id=ROOT_ID class="shell">
+                <SeoHead/>
                 <Nav/>
                 {banner}
                 <main id="main" class="main">

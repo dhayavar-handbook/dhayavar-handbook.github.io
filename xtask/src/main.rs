@@ -7,7 +7,7 @@ use dhayavar_data_build::blob::{self, FIRST_VISIT_BUDGET_GZ};
 use dhayavar_data_build::load::{self, load_raw};
 use dhayavar_data_build::pipeline::{build_dataset, write_site_data};
 use dhayavar_data_build::warnings::Warning;
-use dhayavar_data_build::{atlas, render};
+use dhayavar_data_build::{atlas, prerender, render};
 use std::collections::BTreeMap;
 use std::fs;
 use std::io::{self, Write as _};
@@ -30,6 +30,9 @@ Commands:
   maps    render every map into dist/maps (cached in .cache/maps)
   site    data + maps, then `trunk build --release` of crates/app into dist/,
           and a size report against the first-visit budget
+  prerender  write a static HTML page for every page, sitemap.xml and robots.txt
+          into dist/ (run by `site`; needs dist/ with the data and the built app).
+          The site address is SITE_URL (default https://dhayavar-handbook.github.io)
   serve   `trunk serve` for crates/app (runs data + maps first when a game
           source is given)
 
@@ -45,6 +48,7 @@ enum Cmd {
     Data,
     Maps,
     Site,
+    Prerender,
     Serve,
 }
 
@@ -70,6 +74,7 @@ fn parse_args(args: &[String], env_game_dir: Option<String>) -> Result<Option<Ar
         Some("data") => Cmd::Data,
         Some("maps") => Cmd::Maps,
         Some("site") => Cmd::Site,
+        Some("prerender") => Cmd::Prerender,
         Some("serve") => Cmd::Serve,
         Some(other) => return Err(format!("unknown command `{other}`")),
     };
@@ -91,7 +96,7 @@ fn parse_args(args: &[String], env_game_dir: Option<String>) -> Result<Option<Ar
         (None, true) => Source::Fetch { git_ref },
         _ => match env_game_dir.filter(|d| !d.is_empty()) {
             Some(d) => Source::Dir(PathBuf::from(d)),
-            None if cmd == Cmd::Serve => Source::None,
+            None if matches!(cmd, Cmd::Serve | Cmd::Prerender) => Source::None,
             None => {
                 return Err("no game data: pass `--game-dir <path>` or `--fetch` (or set DHAYAVAR_GAME_DIR)".into())
             }
@@ -222,6 +227,40 @@ fn cmd_maps(game: &Game, dist: &Path, root: &Path) -> Result<(), String> {
         std::thread::available_parallelism().map_or(1, |n| n.get()),
         t.elapsed()
     );
+    Ok(())
+}
+
+/// Where the site is served unless `SITE_URL` says otherwise.
+const DEFAULT_SITE_URL: &str = "https://dhayavar-handbook.github.io";
+
+/// Today's date in UTC as `YYYY-MM-DD` (civil-from-days, no date crate needed).
+fn today_utc() -> String {
+    let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+    let z = (secs / 86_400) as i64 + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = yoe + era * 400 + i64::from(month <= 2);
+    format!("{year:04}-{month:02}-{day:02}")
+}
+
+/// `prerender`: a page for every route, `404.html`, `sitemap.xml` and
+/// `robots.txt` in `dist`, from the data already written there and the app
+/// shell `trunk` built.
+fn cmd_prerender(dist: &Path) -> Result<(), String> {
+    let t = Instant::now();
+    let ds = blob::read_core(&dist.join("data")).map_err(|e| format!("reading the data in {}: {e} (run `data` first)", dist.display()))?;
+    let site_url = std::env::var("SITE_URL").ok().filter(|u| !u.trim().is_empty()).unwrap_or_else(|| DEFAULT_SITE_URL.to_string());
+    if !site_url.starts_with("https://") && !site_url.starts_with("http://") {
+        return Err(format!("SITE_URL must start with https:// (got `{site_url}`)"));
+    }
+    let cfg = prerender::SiteConfig { site_url: site_url.trim_end_matches('/').to_string(), lastmod: today_utc() };
+    let n = prerender::write_site(dist, &ds, &cfg).map_err(|e| format!("prerendering: {e}"))?;
+    println!("prerender: {n} pages for {} in {:.1?}", cfg.site_url, t.elapsed());
     Ok(())
 }
 
@@ -415,7 +454,7 @@ fn run_command(args: &Args) -> Result<(), String> {
         (Cmd::Site, Some(g)) => {
             cmd_data(g, &dist)?;
             cmd_maps(g, &dist, &root)?;
-            let app = build_app(&root, &dist);
+            let app = build_app(&root, &dist).and_then(|()| cmd_prerender(&dist));
             if let Err(e) = &app {
                 eprintln!("error: the app was not built: {e}");
                 eprintln!("dist/ holds the data and maps only; the report below has no app files.");
@@ -424,6 +463,7 @@ fn run_command(args: &Args) -> Result<(), String> {
             print_size_report(&report);
             app.map_err(|_| "site incomplete: the app build failed (see above)".to_string())
         }
+        (Cmd::Prerender, _) => cmd_prerender(&dist),
         (Cmd::Serve, g) => {
             if let Some(g) = g {
                 cmd_data(g, &dist)?;
@@ -447,7 +487,7 @@ mod tests {
     #[test]
     fn usage_names_the_tool_and_every_command() {
         assert!(USAGE.contains("cargo xtask <command>"));
-        for c in ["data", "maps", "site", "serve", "--game-dir", "--fetch", "--game-ref"] {
+        for c in ["data", "maps", "site", "prerender", "serve", "--game-dir", "--fetch", "--game-ref"] {
             assert!(USAGE.contains(c), "{c}");
         }
         assert_eq!(parse(&[], None), Ok(None));

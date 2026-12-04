@@ -9,6 +9,7 @@ pub mod nav;
 pub mod pages;
 pub mod palette;
 pub mod router;
+pub mod seo_head;
 pub mod shell;
 pub mod table;
 pub mod spoiler;

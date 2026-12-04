@@ -11,6 +11,7 @@ pub mod link;
 pub mod load;
 pub mod maps;
 pub mod pipeline;
+pub mod prerender;
 pub mod quests;
 pub mod raw;
 pub mod render;

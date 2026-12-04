@@ -7,6 +7,7 @@ pub mod effects;
 pub mod exp;
 pub mod lanes;
 pub mod routes;
+pub mod seo;
 pub mod site;
 
 /// Widens an `f32` model value to the `f64` the game file held: through its

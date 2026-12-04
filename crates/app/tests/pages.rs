@@ -391,3 +391,30 @@ async fn items_list_keeps_its_sort_when_the_drawer_opens_and_closes() {
     assert!(page.q("[data-drawer]").is_none());
     assert_eq!(names(), ["Gold", "Healing Potion", "Iron Sword"], "sort survives closing it");
 }
+
+fn head_attr(selector: &str, attr: &str) -> Option<String> {
+    document().query_selector(selector).unwrap().and_then(|e| e.get_attribute(attr))
+}
+
+#[wasm_bindgen_test]
+async fn the_head_follows_the_page_shown() {
+    let page = open("/monsters/wolf").await;
+    tick().await;
+    assert_eq!(document().title(), "Wolf · Monsters · Dhayavar Handbook");
+    assert!(head_attr("meta[name=description]", "content").is_some_and(|d| d.contains("Wolf") && d.chars().count() <= 160));
+    assert!(head_attr("link[rel=canonical]", "href").is_some_and(|c| c.ends_with("/monsters/wolf/") && !c.contains('?')));
+    assert!(head_attr("meta[name=robots]", "content").is_none());
+    drop(page);
+
+    let page = open("/monsters/nope").await;
+    tick().await;
+    assert!(document().title().starts_with("Page not found"));
+    assert_eq!(head_attr("meta[name=robots]", "content").as_deref(), Some("noindex"));
+    assert!(head_attr("link[rel=canonical]", "href").is_none(), "a not-found page has no canonical");
+    drop(page);
+
+    let _page = open("/items").await;
+    tick().await;
+    assert_eq!(document().title(), "Items · Dhayavar Handbook");
+    assert!(head_attr("meta[name=robots]", "content").is_none(), "noindex is removed again");
+}

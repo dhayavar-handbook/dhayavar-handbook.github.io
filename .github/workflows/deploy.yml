@@ -31,10 +31,8 @@ jobs:
         run: cargo xtask site --fetch
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      # GitHub Pages has no rewrite rules: it serves 404.html for unknown paths, so deep links
-      # such as /monsters/wolf load the app shell from there (with a 404 status).
-      - name: Single-page-app fallback
-        run: cp dist/index.html dist/404.html
+      # `cargo xtask site` also prerenders every page, 404.html, sitemap.xml and robots.txt;
+      # Pages serves the real file for each page (status 200) and 404.html for anything else.
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

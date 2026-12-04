@@ -80,6 +80,16 @@ pub fn write(built: &Built, out: &Path) -> io::Result<Manifest> {
     Ok(manifest)
 }
 
+/// Reads the core dataset back from a directory written by [`write`].
+pub fn read_core(dir: &Path) -> io::Result<dhayavar_model::Dataset> {
+    use std::io::Read as _;
+    let manifest: Manifest = serde_json::from_str(&fs::read_to_string(dir.join(MANIFEST_NAME))?).map_err(io::Error::other)?;
+    let file = manifest.file(BlobKind::Core.name()).ok_or_else(|| io::Error::other("the manifest lists no core blob"))?;
+    let mut raw = Vec::new();
+    flate2::read::GzDecoder::new(fs::File::open(dir.join(&file.name_hashed))?).read_to_end(&mut raw)?;
+    dhayavar_model::Dataset::from_bytes(&raw).map_err(|e| io::Error::other(format!("decoding the core blob: {e:?}")))
+}
+
 /// Writes `manifest` as [`MANIFEST_NAME`] into `out` (pretty JSON).
 pub fn write_manifest(out: &Path, manifest: &Manifest) -> io::Result<()> {
     let json = serde_json::to_string_pretty(manifest).map_err(io::Error::other)?;

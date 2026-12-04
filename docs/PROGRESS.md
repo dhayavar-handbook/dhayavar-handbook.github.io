@@ -43,7 +43,7 @@ The site is live at https://dhayavar-handbook.github.io/ (owner checked it, 2026
 
 - `.github/workflows/deploy.yml`: every push to `main` (and manual dispatch) runs `cargo xtask site --fetch`, copies `index.html` to `404.html` as the single-page-app fallback, and deploys `dist/` with the Pages actions (about 3 minutes). Repository setting: Pages source is GitHub Actions.
 - Checked on the live site with `curl`: `.wasm` is `application/wasm` and gzip-compressed (376 KB transferred), the gzip data blob is served raw and its size matches the manifest (no double compression), map images load.
-- Pages limits: every file is served with `Cache-Control: max-age=600` (no long-lived caching), no brotli, and unknown paths and deep links such as `/monsters/wolf` return the app shell with HTTP status 404. Prerendering (task 23) is the real fix for the status.
+- Pages limits: every file is served with `Cache-Control: max-age=600` (no long-lived caching), no brotli, and unknown paths and deep links such as `/monsters/wolf` return the app shell with HTTP status 404. Prerendering (task 23, below) is the fix: every page is now a real file.
 - This repository is the only working repository; it uses SHA-1 objects.
 
 Still open from task 24: nightly rebuild when the upstream game version changes, `budget::check` and its tests, first-load size and time on a throttled connection, the sticky-header check, and recording Lighthouse numbers.
@@ -56,9 +56,21 @@ Friendly monsters: a monster whose conversation can end without a fight (Unzel, 
 
 Quest log revisions: stage cards take their border colour from the branch lane. Quests the game hides from its own log (`showInLog` 0, 73 of 213: development flags and behaviour hacks) are left out of the list, search, Home count and NPC/item links; their URLs still resolve. Effect sentences on item and monster pages link condition names to the condition page.
 
+## Task 23: prerendering and SEO (built, not yet deployed)
+
+`cargo xtask site` now ends with `cargo xtask prerender` (also runnable alone on a `dist/` that has the data and a fresh trunk build). It writes, from the data blob and the app's `index.html`:
+
+- 4,641 pages as `<path>/index.html` (home, section lists, Credits, every item, monster, NPC, condition, logged quest and map), each with a unique `<title>` (`<name> · <section> · Dhayavar Handbook`, the id added when two entities share a name), a description of at most 160 characters, canonical URL, Open Graph and Twitter tags, JSON-LD (`WebSite` on Home; `BreadcrumbList` plus `WebPage` elsewhere) and a plain-HTML body (`<div id="prerender">`: heading, key facts, links, nav, footer with the contact address). Map pages carry their preview as `og:image`.
+- `404.html` (`noindex`), `sitemap.xml` (`lastmod` is the build date), `robots.txt`. The deploy workflow no longer copies `index.html` to `404.html`.
+- Site address: `SITE_URL` (default https://dhayavar-handbook.github.io). Canonical URLs end in a slash because Pages redirects `/items` to `/items/`.
+- App side: `main.rs` removes `#prerender` before mounting; `SeoHead` updates title, description, canonical and `noindex` on in-app navigation with the same `meta_for` (`crates/game-logic/src/seo.rs`).
+- Quest pages carry only name, starter and stage count (no log text, so no spoilers in snippets or source). Quests the game keeps out of its log, the Calculator and the Wayfinder get no page and are not in the sitemap; add them when they ship.
+- Checked on the real data: 4,642 files, no duplicate titles, no description over 160 characters, no email except the contact address. Tests: 12 native in `crates/data-build/tests/prerender.rs`, 1 browser test for the head.
+- Not done: Lighthouse run on the five sample pages, comparing the prerendered text with the app's text, a check on the live site after the first deploy (status 200 on `/monsters/<id>/`, real 404 on `/nope`), submitting the sitemap to search engines. Building the prerender on Windows took about 27 s (file creation); expect less on Linux.
+
 ## Next: tasks 16-24
 
-Wayfinder (16), calculator and optimizer (17-22), prerendering and SEO (23), and the rest of the deploy work (24, see above).
+Wayfinder (16), calculator and optimizer (17-22), and the rest of the deploy work (24, see above).
 
 ## Open decisions and risks
 
@@ -68,6 +80,6 @@ Wayfinder (16), calculator and optimizer (17-22), prerendering and SEO (23), and
 - **311 quest stages have no inferable prerequisite** (113 set by ungated NPC conversations, 74 by map scripts, 44 never set by dialogue). The quest page shows who or what sets them.
 - Map areas outside the world-map families show a readable id as their name; hand-written names are not provided.
 - The world map is composed in the browser from per-map images (task 15), so `render_segment` was not needed; there is no pre-rendered world image.
-- Licence for this repo and for the game's data and art is undecided; the repo is private. `SITE_URL` is unknown (needed for canonical URLs and the sitemap).
+- Licence for this repo and for the game's data and art is undecided; the repo is private. `SITE_URL` defaults to the Pages address; set the variable if a custom domain is used.
 
 Deferred review findings (all tasks) are collected for the final whole-branch review.
