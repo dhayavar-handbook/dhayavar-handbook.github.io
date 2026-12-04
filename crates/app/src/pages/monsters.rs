@@ -198,7 +198,7 @@ fn monster_detail(ds: &Dataset, id: &str) -> AnyView {
     let Some(a) = ds.actors.iter().find(|a| a.id == id && a.kind() == ActorKind::Monster) else {
         return ().into_any();
     };
-    let effects = effects_view(describe_actor(&a.effects, ds));
+    let effects = effects_view(ds, describe_actor(&a.effects, ds));
 
     let drops = a.droplist.and_then(|d| ds.droplists.get(d.index())).filter(|d| !d.entries.is_empty()).map(|list| {
         let rows = list

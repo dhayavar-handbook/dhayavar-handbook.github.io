@@ -5,7 +5,7 @@
 //! monster is "it" and its opponent is "you".
 
 use dhayavar_model::{
-    ActorEffects, CondApply, Dataset, Effect, EffectSet, MAGNITUDE_REMOVE_ALL,
+    ActorEffects, CondApply, CondIdx, Dataset, Effect, EffectSet, MAGNITUDE_REMOVE_ALL,
 };
 
 /// Whose effects are being described.
@@ -23,6 +23,9 @@ pub enum Perspective {
 pub struct EffectGroup {
     pub trigger: String,
     pub lines: Vec<String>,
+    /// Parallel to `lines`: the condition a sentence names, so a page can
+    /// link its name. `None` for sentences about stats, HP and AP.
+    pub conditions: Vec<Option<CondIdx>>,
 }
 
 
@@ -101,11 +104,11 @@ pub fn describe_actor(effects: &ActorEffects, dataset: &Dataset) -> Vec<EffectGr
 }
 
 fn group(trigger: &str, effect: &Effect, dataset: &Dataset, names: Names) -> Option<EffectGroup> {
-    let lines = lines_of(effect, dataset, names);
-    (!lines.is_empty()).then(|| EffectGroup { trigger: trigger.to_string(), lines })
+    let (lines, conditions) = lines_of(effect, dataset, names);
+    (!lines.is_empty()).then(|| EffectGroup { trigger: trigger.to_string(), lines, conditions })
 }
 
-fn lines_of(effect: &Effect, dataset: &Dataset, names: Names) -> Vec<String> {
+fn lines_of(effect: &Effect, dataset: &Dataset, names: Names) -> (Vec<String>, Vec<Option<CondIdx>>) {
     let mut lines = stat_lines(&effect.stats);
     lines.extend(points_line(effect.hp_min, effect.hp_max, "HP"));
     lines.extend(points_line(effect.ap_min, effect.ap_max, "AP"));
@@ -120,13 +123,16 @@ fn lines_of(effect: &Effect, dataset: &Dataset, names: Names) -> Vec<String> {
             format!("Changes the HP of {} by {lo} to {hi}", names.opp_obj)
         });
     }
+    let mut conditions = vec![None; lines.len()];
     for apply in &effect.conditions_source {
         lines.push(condition_line(apply, dataset, names.owner_obj, names.owner_subj));
+        conditions.push(dataset.conditions.get(apply.condition.index()).map(|_| apply.condition));
     }
     for apply in &effect.conditions_target {
         lines.push(condition_line(apply, dataset, names.opp_obj, names.opp_subj));
+        conditions.push(dataset.conditions.get(apply.condition.index()).map(|_| apply.condition));
     }
-    lines
+    (lines, conditions)
 }
 
 /// `lo-hi`, or `n` when they are equal.
@@ -380,6 +386,7 @@ mod tests {
         assert_eq!(g.len(), 1);
         assert_eq!(g[0].trigger, "When it dies");
         assert_eq!(g[0].lines, vec!["Gives you Bleeding x1 for 3 rounds".to_string()]);
+        assert_eq!(g[0].conditions, vec![Some(CondIdx(0))], "the sentence names a condition the page can link");
     }
 
     #[test]
@@ -391,6 +398,7 @@ mod tests {
         };
         let g = describe(&set, &ds, Perspective::Item);
         assert_eq!(g[0].lines, vec!["Gives the enemy an unknown condition x1".to_string()]);
+        assert_eq!(g[0].conditions, vec![None]);
     }
 }
 

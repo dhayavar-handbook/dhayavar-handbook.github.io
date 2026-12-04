@@ -4,7 +4,7 @@
 use crate::data::use_dataset;
 use dhayavar_game_logic::effects::EffectGroup;
 use dhayavar_game_logic::routes::Route;
-use dhayavar_model::{ActorIdx, ActorKind, Dataset};
+use dhayavar_model::{ActorIdx, ActorKind, CondIdx, Dataset};
 use leptos::prelude::*;
 use std::rc::Rc;
 
@@ -25,7 +25,7 @@ pub fn with_data(render: impl Fn(Rc<Dataset>) -> AnyView + 'static) -> impl Into
 
 /// Effect sentences grouped by trigger (`data-effects`), or nothing when
 /// there are none.
-pub fn effects_view(groups: Vec<EffectGroup>) -> AnyView {
+pub fn effects_view(ds: &Dataset, groups: Vec<EffectGroup>) -> AnyView {
     if groups.is_empty() {
         return ().into_any();
     }
@@ -34,14 +34,43 @@ pub fn effects_view(groups: Vec<EffectGroup>) -> AnyView {
             <h2>"Effects"</h2>
             {groups
                 .into_iter()
-                .map(|g| view! {
-                    <h3>{g.trigger}</h3>
-                    <ul>{g.lines.into_iter().map(|l| view! { <li>{l}</li> }).collect_view()}</ul>
+                .map(|g| {
+                    let items = g
+                        .lines
+                        .into_iter()
+                        .zip(g.conditions)
+                        .map(|(line, cond)| view! { <li>{effect_line(ds, line, cond)}</li> })
+                        .collect_view();
+                    view! {
+                        <h3>{g.trigger}</h3>
+                        <ul>{items}</ul>
+                    }
                 })
                 .collect_view()}
         </section>
     }
     .into_any()
+}
+
+/// One effect sentence, with the name of the condition it mentions turned
+/// into a link to that condition's page.
+fn effect_line(ds: &Dataset, line: String, cond: Option<CondIdx>) -> AnyView {
+    let found = cond
+        .and_then(|c| ds.conditions.get(c.index()))
+        .and_then(|c| line.find(&c.name).map(|at| (at, c)));
+    match found {
+        Some((at, c)) => {
+            let (before, rest) = line.split_at(at);
+            let after = rest[c.name.len()..].to_string();
+            view! {
+                {before.to_string()}
+                <a href=Route::Condition(c.id.clone()).path()>{c.name.clone()}</a>
+                {after}
+            }
+            .into_any()
+        }
+        None => line.into_any(),
+    }
 }
 
 /// The page of an actor: monsters and NPCs share one record type.

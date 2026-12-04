@@ -38,7 +38,7 @@ fn row_of(a: &Actor, ds: &Dataset) -> NpcRow {
         locations,
         location_count: nz(a.locations.len() as i64),
         shop: nz(a.shop.len() as i64),
-        quests: nz(a.quests.len() as i64),
+        quests: nz(a.quests.iter().filter(|&&q| ds.quests.get(q.index()).is_some_and(|q| q.show_in_log)).count() as i64),
         hostile: !a.can_turn_hostile.is_empty(),
     }
 }
@@ -174,6 +174,7 @@ fn npc_detail(ds: &Dataset, id: &str) -> AnyView {
     let quest_link = |q: QuestIdx| {
         ds.quests
             .get(q.index())
+            .filter(|quest| quest.show_in_log)
             .map(|quest| view! { <a href=Route::Quest(quest.id.clone()).path()>{quest.name.clone()}</a> })
     };
     let quests = (!a.quests.is_empty()).then(|| {

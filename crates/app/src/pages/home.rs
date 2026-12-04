@@ -28,7 +28,7 @@ fn tiles(ds: &Dataset) -> Vec<(&'static str, &'static str, Route, Option<usize>)
         ("items", "Items", Route::Items, Some(ds.items.len())),
         ("monsters", "Monsters", Route::Monsters, Some(actors(ActorKind::Monster))),
         ("npcs", "NPCs", Route::Npcs, Some(actors(ActorKind::Npc))),
-        ("quests", "Quests", Route::Quests, Some(ds.quests.len())),
+        ("quests", "Quests", Route::Quests, Some(ds.quests.iter().filter(|q| q.show_in_log).count())),
         ("maps", "Maps", Route::Maps, Some(ds.maps.len())),
     ]
 }

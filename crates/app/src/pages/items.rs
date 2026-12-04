@@ -283,7 +283,7 @@ fn item_detail(ds: &Dataset, id: &str) -> AnyView {
         return ().into_any();
     };
     let row = row_of(item, ds);
-    let effects = effects_view(describe(&item.effects, ds, Perspective::Item));
+    let effects = effects_view(ds, describe(&item.effects, ds, Perspective::Item));
 
     let dropped = (!item.dropped_by.is_empty()).then(|| {
         let rows = item
@@ -318,7 +318,7 @@ fn item_detail(ds: &Dataset, id: &str) -> AnyView {
             .given_by_quests
             .iter()
             .filter_map(|&(q, a)| {
-                let quest = ds.quests.get(q.index())?;
+                let quest = ds.quests.get(q.index()).filter(|q| q.show_in_log)?;
                 Some(view! {
                     <li><a href=Route::Quest(quest.id.clone()).path()>{quest.name.clone()}</a>" (from " {actor_link(ds, a)} ")"</li>
                 })

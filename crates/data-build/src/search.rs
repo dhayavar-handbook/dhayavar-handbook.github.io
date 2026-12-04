@@ -29,7 +29,7 @@ pub fn build(ds: &Dataset) -> SearchIndex {
     for (i, c) in ds.conditions.iter().enumerate() {
         add(EntityKind::Condition, i, &c.name);
     }
-    for (i, q) in ds.quests.iter().enumerate() {
+    for (i, q) in ds.quests.iter().enumerate().filter(|(_, q)| q.show_in_log) {
         add(EntityKind::Quest, i, &q.name);
     }
     for (i, m) in ds.maps.iter().enumerate() {

@@ -77,7 +77,7 @@ fn QuestList() -> impl IntoView {
 #[component]
 fn QuestListBody(ds: Rc<Dataset>) -> impl IntoView {
     let router = use_router();
-    let rows = Signal::stored(ds.quests.iter().map(|q| row_of(q, &ds)).collect::<Vec<_>>());
+    let rows = Signal::stored(ds.quests.iter().filter(|q| q.show_in_log).map(|q| row_of(q, &ds)).collect::<Vec<_>>());
     let on_row_click = Callback::new(move |i: usize| {
         if let Some(id) = rows.with(|r| r.get(i).map(|r| r.id.clone())) {
             router.navigate(&Route::Quest(id).path());

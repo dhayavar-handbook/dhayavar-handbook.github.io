@@ -48,7 +48,7 @@ The site is live at https://dhayavar-handbook.github.io/ (owner checked it, 2026
 
 Still open from task 24: nightly rebuild when the upstream game version changes, `budget::check` and its tests, first-load size and time on a throttled connection, the sticky-header check, and recording Lighthouse numbers.
 
-Quest log revisions: stage cards take their border colour from the branch lane.
+Quest log revisions: stage cards take their border colour from the branch lane. Quests the game hides from its own log (`showInLog` 0, 73 of 213: development flags and behaviour hacks) are left out of the list, search, Home count and NPC/item links; their URLs still resolve. Effect sentences on item and monster pages link condition names to the condition page.
 
 ## Next: tasks 16-24
 
