@@ -14,7 +14,7 @@ use crate::pipeline::Built;
 use crate::raw::RawGame;
 use crate::tmx::TmxMap;
 use crate::warnings::Warning;
-use crate::{maps, waygrid};
+use crate::{maps, wayextra, waygrid};
 use dhayavar_game_logic::grid::Grid;
 use dhayavar_model::{EdgeKind, MapIdx, MapRect, NodeId, WalkBitmap, WayData, WayEdge, WayNode};
 use std::collections::{HashMap, HashSet};
@@ -82,8 +82,11 @@ pub fn build(raw: &RawGame, built: &Built, warnings: &mut Vec<Warning>) -> WayDa
         }
     }
 
+    wayextra::teleports(raw, built, &parsed, &grids, &mut nodes, &mut edges, warnings);
     add_walks(&parsed, &grids, &mut nodes, &mut edges);
-    WayData { nodes, edges, grids }
+    let mut data = WayData { nodes, edges, grids };
+    wayextra::gate(&parsed, &mut data, warnings);
+    data
 }
 
 /// Fills `region` of every node and adds the walking edges.

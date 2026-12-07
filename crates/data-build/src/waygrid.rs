@@ -28,15 +28,18 @@ const NEIGHBOURS: [(i32, i32); 8] = [(0, -1), (1, 0), (0, 1), (-1, 0), (1, -1), 
 
 /// Builds the walkable bitmap of a parsed map, swaps and key areas applied.
 pub fn walk_bitmap(map: &TmxMap) -> WalkBitmap {
+    walk_bitmap_with(map, true)
+}
+
+/// Like [`walk_bitmap`], with the solved swaps left out when `swaps` is false
+/// (the map as it is before any door opens).
+pub fn walk_bitmap_with(map: &TmxMap, swaps: bool) -> WalkBitmap {
     let (w, h) = (map.width, map.height);
     let find = |name: &str| map.layers.iter().find(|l| l.name.eq_ignore_ascii_case(name));
     let mut cells: Option<Vec<u32>> = find("walkable").map(|l| l.data.clone());
     if let Some(cells) = cells.as_mut() {
-        for r in map.replaces.iter().filter(|r| replace_applies(r)) {
-            for (base, source) in &r.layer_changes {
-                if !base.eq_ignore_ascii_case("walkable") {
-                    continue;
-                }
+        for r in walk_swaps(map).filter(|_| swaps) {
+            for (_, source) in r.layer_changes.iter().filter(|(base, _)| base.eq_ignore_ascii_case("walkable")) {
                 let Some(source) = find(source) else { continue };
                 for (x, y) in tiles_of(map, r.rect) {
                     let i = (y * w + x) as usize;
@@ -57,6 +60,13 @@ pub fn walk_bitmap(map: &TmxMap) -> WalkBitmap {
     let mut out = WalkBitmap { width: w, height: h, bits, blocked_moves: Vec::new() };
     out.blocked_moves = blocked_moves(map, &out);
     out
+}
+
+/// The swaps applied in the solved world that change the `Walkable` layer.
+pub fn walk_swaps(map: &TmxMap) -> impl Iterator<Item = &Replace> {
+    map.replaces.iter().filter(|r| {
+        replace_applies(r) && r.layer_changes.iter().any(|(base, _)| base.eq_ignore_ascii_case("walkable"))
+    })
 }
 
 /// Tiles `(x, y)` of the map covered by a pixel rectangle.

@@ -18,6 +18,7 @@ pub mod render;
 pub mod search;
 pub mod tmx;
 pub mod waygraph;
+pub mod wayextra;
 pub mod waygrid;
 pub mod warnings;
 pub mod worldmap;

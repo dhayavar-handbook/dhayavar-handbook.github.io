@@ -77,6 +77,11 @@ pub enum Warning {
     #[error("map `{map}`: {message}")]
     MapRender { map: String, message: String },
 
+    /// A conversation effect that changes the map is not started by any
+    /// script area or sign, so the Wayfinder has no teleport edge for it.
+    #[error("teleport not reachable: {phrase}")]
+    TeleportNotReachable { phrase: String },
+
     /// The first visit (core blob, icon atlas and WASM as transferred) is
     /// over the spec's budget.
     #[error(
