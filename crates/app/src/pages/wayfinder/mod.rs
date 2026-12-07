@@ -1,17 +1,21 @@
 //! The Wayfinder page: pick a start and an end tile; the address holds the
-//! state (see [`state`]). The route itself (sidebar, overview, per-step maps)
-//! is added by later tasks.
+//! state (see [`state`]). The route is listed in the [`sidebar`]; the overview
+//! and per-step maps are added by a later task.
 
 pub mod picker;
+pub mod sidebar;
 pub mod state;
 
 use crate::data::use_way_data;
 use crate::pages::common::with_data;
 use crate::router::use_router;
-use dhayavar_model::Dataset;
+use dhayavar_game_logic::wayfinder::{find_route, Place};
+use dhayavar_model::{Dataset, MapIdx};
 use leptos::prelude::*;
 use picker::{MapSearch, TilePicker};
+use sidebar::Sidebar;
 use state::WayQuery;
+use std::collections::HashSet;
 use std::rc::Rc;
 
 #[component]
@@ -88,9 +92,42 @@ fn Wayfinder(ds: Rc<Dataset>) -> impl IntoView {
         }
     };
 
+    // The route, once both ends are picked and the data is there.
+    let selected = RwSignal::new(None::<usize>);
+    let route = move || {
+        let q = query();
+        let (Some(a), Some(b)) = (q.start, q.end) else { return None };
+        let Some(Ok(w)) = way.get() else { return None };
+        let place = |(id, x, y): (String, u32, u32)| {
+            sizes.with_value(|ds| ds.maps.iter().position(|m| m.id == id)).map(|i| Place { map: MapIdx(i as u32), tile: (x, y) })
+        };
+        let (a, b) = (place(a)?, place(b)?);
+        let blocked: HashSet<u32> = q.blocked.iter().copied().collect();
+        let result = find_route(&w, a, b, &blocked);
+        Some((w, result))
+    };
+    let change_blocked = move |change: &dyn Fn(&mut Vec<u32>)| {
+        let mut q = query();
+        change(&mut q.blocked);
+        q.blocked.sort_unstable();
+        q.blocked.dedup();
+        selected.set(None);
+        router.navigate(&q.href());
+    };
+    let sidebar = move || {
+        let (w, result) = route()?;
+        let steps = Signal::derive(move || result.clone());
+        Some(view! {
+            <Sidebar ds=sizes.get_value() way=w steps blocked=Signal::derive(move || query().blocked) selected
+                on_block=Callback::new(move |id| change_blocked(&move |v| v.push(id)))
+                on_unblock=Callback::new(move |id| change_blocked(&move |v| v.retain(|&x| x != id)))/>
+        })
+    };
+
     view! {
         {status}
         {notes}
         <div class="way-ends">{end("start")} {end("end")}</div>
+        {sidebar}
     }
 }

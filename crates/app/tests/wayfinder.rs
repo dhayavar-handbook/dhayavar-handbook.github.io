@@ -1,6 +1,6 @@
 #![cfg(target_arch = "wasm32")]
-//! Browser tests for the Wayfinder page: when its data loads, and picking
-//! the start and end.
+//! Browser tests for the Wayfinder page: when its data loads, picking
+//! the start and end, and the step sidebar with blocking.
 
 use dhayavar_app::spoiler::ACK_KEY;
 use dhayavar_app::{data, App};
@@ -73,7 +73,7 @@ fn ensure_stylesheet() {
     document().body().unwrap().append_child(&style).unwrap();
 }
 
-async fn open_with(path: &str, with_way: bool) -> Page {
+async fn open_with(path: &str, way: Option<WayData>) -> Page {
     ensure_stylesheet();
     if let Some(ls) = window().local_storage().ok().flatten() {
         ls.set_item(ACK_KEY, "1").unwrap();
@@ -84,8 +84,8 @@ async fn open_with(path: &str, with_way: bool) -> Page {
     let mount = mount_to(host.clone(), move || {
         provide_context(data::resource_from(test_dataset()));
         provide_context(data::map_images_resource_from(test_images()));
-        if with_way {
-            provide_context(data::way_data_resource_from(test_way()));
+        if let Some(way) = way.clone() {
+            provide_context(data::way_data_resource_from(way));
         }
         view! { <App/> }
     });
@@ -96,7 +96,7 @@ async fn open_with(path: &str, with_way: bool) -> Page {
 }
 
 async fn open(path: &str) -> Page {
-    open_with(path, true).await
+    open_with(path, Some(test_way())).await
 }
 
 /// Replaces `window.fetch` with a recorder that rejects; returns the list of requested URLs.
@@ -114,10 +114,10 @@ fn restore_fetch() {
 #[wasm_bindgen_test]
 async fn page_loads_way_data_only_when_opened() {
     let urls = spy_on_fetch();
-    let items = open_with("/items", false).await;
+    let items = open_with("/items", None).await;
     assert_eq!(urls.length(), 0, "other pages fetch no route data: {urls:?}");
     drop(items);
-    let page = open_with("/wayfinder", false).await;
+    let page = open_with("/wayfinder", None).await;
     assert!(urls.length() > 0, "the Wayfinder page asks for its data");
     assert!(page.q("[data-wayfinder]").is_some());
     drop(page);
@@ -172,4 +172,106 @@ async fn a_shared_address_restores_the_picks_and_bad_parts_get_a_note() {
     assert_eq!(page.text("[data-way-chosen=\"end\"]"), "No map chosen");
     let notes = page.text("[data-way-notes]");
     assert!(notes.contains("nowhere") && notes.contains("99"), "{notes}");
+}
+
+// ---- the step sidebar and blocking ----
+
+const START: &str = "start=fallhaven:12,10";
+const END: &str = "end=undertell_00:14,10";
+
+fn all_walkable() -> WalkBitmap {
+    WalkBitmap { width: 30, height: 20, bits: vec![0xFF; 75], blocked_moves: vec![] }
+}
+
+fn node(map: u32, name: &str, tile: (u32, u32)) -> WayNode {
+    WayNode { map: MapIdx(map), name: name.into(), tile, rect: MapRect { x: tile.0 as i32, y: tile.1 as i32, w: 1, h: 1 }, region: 0 }
+}
+
+fn edge(id: u32, from: u32, to: u32, kind: EdgeKind, blockable: bool) -> WayEdge {
+    WayEdge { id, from, to, cost: 0, kind, blockable }
+}
+
+/// Two maps. Edge 0 is a blockable teleport near the start; edge 1 is a
+/// plain map change farther away that the route falls back to.
+fn route_way(with_fallback: bool, first: EdgeKind) -> WayData {
+    let mut way = WayData {
+        nodes: vec![node(0, "a", (10, 10)), node(1, "a", (10, 10)), node(0, "b", (20, 10)), node(1, "b", (20, 10))],
+        edges: vec![edge(0, 0, 1, first, true)],
+        grids: vec![all_walkable(), all_walkable()],
+    };
+    if with_fallback {
+        way.edges.push(edge(1, 2, 3, EdgeKind::MapChange, false));
+    }
+    way
+}
+
+fn teleport() -> EdgeKind {
+    EdgeKind::Teleport { how: "the stone circle".into() }
+}
+
+fn steps(page: &Page) -> Vec<String> {
+    let list = page.host.query_selector_all("[data-way-step]").unwrap();
+    (0..list.length()).map(|i| list.item(i).unwrap().text_content().unwrap_or_default()).collect()
+}
+
+#[wasm_bindgen_test]
+async fn route_lists_steps_in_order() {
+    let page = open_with(&format!("/wayfinder?{START}&{END}"), Some(route_way(true, teleport()))).await;
+    let steps = steps(&page);
+    assert_eq!(steps.len(), 3, "{steps:?}");
+    assert!(steps[0].contains("Walk 2 tiles in Fallhaven"), "{steps:?}");
+    assert!(steps[1].contains("Teleport from Fallhaven: the stone circle"), "{steps:?}");
+    assert!(steps[2].contains("Walk 4 tiles in Undertell 00"), "{steps:?}");
+}
+
+#[wasm_bindgen_test]
+async fn only_blockable_steps_have_the_button() {
+    let page = open_with(&format!("/wayfinder?{START}&{END}"), Some(route_way(true, teleport()))).await;
+    assert_eq!(page.host.query_selector_all("[data-way-block]").unwrap().length(), 1);
+    assert!(page.q("[data-way-step=\"1\"] [data-way-block=\"0\"]").is_some(), "the teleport can be doubted");
+    assert!(page.q("[data-way-step=\"0\"] [data-way-block]").is_none(), "a walk cannot");
+}
+
+#[wasm_bindgen_test]
+async fn blocking_a_step_reroutes() {
+    let page = open_with(&format!("/wayfinder?{START}&{END}"), Some(route_way(true, teleport()))).await;
+    page.q("[data-way-block=\"0\"]").unwrap().click();
+    tick().await;
+    assert_eq!(location_search(), format!("?{START}&{END}&blocked=0"));
+    let steps = steps(&page);
+    assert!(steps.iter().any(|s| s.contains("Leave Fallhaven for Undertell 00")), "{steps:?}");
+    assert!(!steps.iter().any(|s| s.contains("Teleport")), "{steps:?}");
+    assert!(page.text("[data-way-blocked]").contains("Blocked steps"));
+}
+
+#[wasm_bindgen_test]
+async fn blocking_the_only_route_shows_no_path_and_undo_restores_it() {
+    let page = open_with(&format!("/wayfinder?{START}&{END}"), Some(route_way(false, teleport()))).await;
+    assert_eq!(steps(&page).len(), 3);
+    page.q("[data-way-block=\"0\"]").unwrap().click();
+    tick().await;
+    assert_eq!(page.text("[data-way-error]"), "No path found.");
+    assert!(steps(&page).is_empty());
+    page.q("[data-way-undo=\"0\"]").expect("the blocked step can be undone").click();
+    tick().await;
+    assert!(page.q("[data-way-error]").is_none());
+    assert_eq!(steps(&page).len(), 3);
+    assert_eq!(location_search(), format!("?{START}&{END}"));
+}
+
+#[wasm_bindgen_test]
+async fn mine_hop_is_one_step_with_the_notice() {
+    let page = open_with(&format!("/wayfinder?{START}&{END}"), Some(route_way(false, EdgeKind::MineHop))).await;
+    let steps = steps(&page);
+    assert_eq!(steps.len(), 3, "{steps:?}");
+    assert!(steps[1].contains("pitch-black mine: the route changes each playthrough"), "{steps:?}");
+    assert_eq!(page.host.query_selector_all("[data-way-mine]").unwrap().length(), 1);
+}
+
+#[wasm_bindgen_test]
+async fn a_tile_that_cannot_be_walked_on_says_so() {
+    let mut way = route_way(true, teleport());
+    way.grids[0].bits[(10 * 30 + 12) / 8] &= !(1 << ((10 * 30 + 12) % 8));
+    let page = open_with(&format!("/wayfinder?{START}&{END}"), Some(way)).await;
+    assert!(page.text("[data-way-error]").contains("start tile cannot be walked on"));
 }
