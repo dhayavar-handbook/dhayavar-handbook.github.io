@@ -5,6 +5,7 @@
 pub mod cost;
 pub mod effects;
 pub mod exp;
+pub mod grid;
 pub mod lanes;
 pub mod routes;
 pub mod seo;
