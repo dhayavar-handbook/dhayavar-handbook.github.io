@@ -9,6 +9,7 @@ pub mod items;
 pub mod maps;
 pub mod quests;
 pub mod search;
+pub mod wayfinder;
 
 pub use actors::*;
 pub use blob::{BlobError, BlobKind, Manifest, ManifestFile};
@@ -19,6 +20,7 @@ pub use items::*;
 pub use maps::*;
 pub use quests::*;
 pub use search::*;
+pub use wayfinder::*;
 
 /// Crate version, taken from Cargo metadata.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

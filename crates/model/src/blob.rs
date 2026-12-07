@@ -18,7 +18,7 @@ use std::fmt;
 pub const MAGIC: [u8; 4] = *b"DHHB";
 
 /// Version of the blob encoding; readers reject any other value.
-pub const FORMAT_VERSION: u16 = 1;
+pub const FORMAT_VERSION: u16 = 2;
 
 /// Length of the header in bytes.
 pub const HEADER_LEN: usize = 7;
@@ -32,6 +32,8 @@ pub enum BlobKind {
     Maps,
     /// [`crate::TextBlob`]: quest log text, loaded by the quest pages.
     Text,
+    /// [`crate::WayData`]: walkable grids and the route graph, loaded by the Wayfinder page.
+    Way,
 }
 
 impl BlobKind {
@@ -40,6 +42,7 @@ impl BlobKind {
             BlobKind::Core => 0,
             BlobKind::Maps => 1,
             BlobKind::Text => 2,
+            BlobKind::Way => 3,
         }
     }
 
@@ -49,6 +52,7 @@ impl BlobKind {
             BlobKind::Core => "core",
             BlobKind::Maps => "maps",
             BlobKind::Text => "text",
+            BlobKind::Way => "way",
         }
     }
 }
