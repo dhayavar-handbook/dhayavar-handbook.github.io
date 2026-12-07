@@ -70,17 +70,38 @@ impl<'a> Grid<'a> {
         dist
     }
 
-    /// A shortest tile list from `from` to `to`, both included; among shortest paths it keeps its heading when it can.
+    /// A shortest tile list from `from` to `to`, both included. Every step is one
+    /// move, but a diagonal one is drawn longer, so among the shortest paths it
+    /// takes the one with the fewest diagonals (the least walking on screen), and
+    /// among those it keeps its heading when it can.
     pub fn path(&self, from: (u32, u32), to: (u32, u32)) -> Option<Vec<(u32, u32)>> {
         let dist = self.distances_from(to);
         let mut left = dist.get(self.index_checked(from)?).copied().flatten()?;
+        // Fewest diagonal steps on a shortest path from each tile to `to`, built outwards from `to`.
+        let mut order: Vec<usize> = (0..dist.len()).filter(|&i| dist[i].is_some()).collect();
+        order.sort_by_key(|&i| dist[i]);
+        let mut diagonals = vec![0u32; dist.len()];
+        for &i in &order {
+            let t = self.tile(i);
+            let d = dist[i].unwrap_or(0);
+            if d == 0 {
+                continue;
+            }
+            diagonals[i] = self
+                .neighbours(t)
+                .filter(|&n| dist[self.index(n)] == Some(d - 1))
+                .map(|n| diagonals[self.index(n)] + u32::from(n.0 != t.0 && n.1 != t.1))
+                .min()
+                .unwrap_or(0);
+        }
         let mut out = vec![from];
         let mut cur = from;
         let mut heading: Option<(i32, i32)> = None;
         while left > 0 {
             let mut best: Option<((u32, u32), (i32, i32))> = None;
             for n in self.neighbours(cur) {
-                if dist[self.index(n)] != Some(left - 1) {
+                let diagonal = u32::from(n.0 != cur.0 && n.1 != cur.1);
+                if dist[self.index(n)] != Some(left - 1) || diagonals[self.index(n)] + diagonal != diagonals[self.index(cur)] {
                     continue;
                 }
                 let dir = (n.0 as i32 - cur.0 as i32, n.1 as i32 - cur.1 as i32);
@@ -219,5 +240,19 @@ mod tests {
         let turns = p.windows(3).filter(|w| (w[1].0 as i32 - w[0].0 as i32, w[1].1 as i32 - w[0].1 as i32) != (w[2].0 as i32 - w[1].0 as i32, w[2].1 as i32 - w[1].1 as i32)).count();
         assert_eq!(p.len(), 5);
         assert!(turns <= 2, "{p:?}");
+    }
+
+    #[test]
+    fn path_has_the_fewest_diagonals_of_the_shortest_paths() {
+        // Eight steps whatever the order, but only four of them need to be diagonal.
+        let b = bitmap("#########/#########/#########/#########/#########", vec![]);
+        let p = Grid::new(&b).path((8, 0), (0, 4)).unwrap();
+        let diagonals = p.windows(2).filter(|w| w[0].0 != w[1].0 && w[0].1 != w[1].1).count();
+        assert_eq!(p.len(), 9);
+        assert_eq!(diagonals, 4, "{p:?}");
+        // From a tile one row off the goal's row, a single diagonal is enough.
+        let p = Grid::new(&b).path((8, 3), (0, 4)).unwrap();
+        let diagonals = p.windows(2).filter(|w| w[0].0 != w[1].0 && w[0].1 != w[1].1).count();
+        assert_eq!(diagonals, 1, "{p:?}");
     }
 }
