@@ -531,10 +531,12 @@ mod tests {
         fs::write(d.join("app-1_bg.wasm"), vec![0u8; 5000]).unwrap();
         fs::write(d.join("data/core.aa.bin.gz"), vec![1u8; 300]).unwrap();
         fs::write(d.join("data/maps.bb.bin.gz"), vec![1u8; 200]).unwrap();
+        fs::write(d.join("data/way.dd.bin.gz"), vec![1u8; 150]).unwrap();
         fs::write(d.join("data/atlas.cc.png"), vec![1u8; 700]).unwrap();
         let manifest = r#"{"format":1,"version":"","files":[
             {"name":"core","name_hashed":"core.aa.bin.gz","bytes_gz":300,"bytes_raw":900},
             {"name":"maps","name_hashed":"maps.bb.bin.gz","bytes_gz":200,"bytes_raw":800},
+            {"name":"way","name_hashed":"way.dd.bin.gz","bytes_gz":150,"bytes_raw":600},
             {"name":"atlas","name_hashed":"atlas.cc.png","bytes_gz":700,"bytes_raw":700}]}"#;
         fs::write(d.join("data/manifest.json"), manifest).unwrap();
         fs::write(d.join("maps/m.1.png"), vec![2u8; 4000]).unwrap();
@@ -542,7 +544,7 @@ mod tests {
         fs::write(d.join("maps/maps.json"), "{}").unwrap();
 
         let r = size_report(d).unwrap();
-        assert_eq!(r.groups["data blobs"], (2, 500, 500), "already gzipped: counted as stored");
+        assert_eq!(r.groups["data blobs"], (3, 650, 650), "already gzipped: counted as stored");
         assert_eq!(r.groups["icon atlas"], (1, 700, 700));
         assert_eq!(r.groups["map images"], (1, 4000, 4000));
         assert_eq!(r.groups["map previews"], (1, 400, 400));

@@ -61,7 +61,7 @@ pub struct WayEdge {
 }
 
 /// The whole `way` blob.
-#[derive(Serialize, Deserialize, Clone, PartialEq, Debug)]
+#[derive(Serialize, Deserialize, Clone, PartialEq, Debug, Default)]
 pub struct WayData {
     pub nodes: Vec<WayNode>,
     pub edges: Vec<WayEdge>,

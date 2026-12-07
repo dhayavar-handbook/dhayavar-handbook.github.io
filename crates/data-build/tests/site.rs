@@ -39,7 +39,7 @@ fn manifest_names_change_when_content_changes() {
     assert_eq!(read_manifest(a.path()), first, "manifest.json holds the returned manifest");
     assert_eq!(first.format, dhayavar_model::blob::FORMAT_VERSION);
     let names: Vec<&str> = first.files.iter().map(|f| f.name.as_str()).collect();
-    assert_eq!(names, ["core", "maps", "text"]);
+    assert_eq!(names, ["core", "maps", "text", "way"]);
     for f in &first.files {
         assert!(f.name_hashed.starts_with(&format!("{}.", f.name)) && f.name_hashed.ends_with(".bin.gz"), "{f:?}");
         let on_disk = std::fs::metadata(a.path().join(&f.name_hashed)).unwrap().len();
@@ -281,6 +281,20 @@ fn write_site_data_fills_icons_and_atlas_into_the_core_blob() {
     assert_eq!(Dataset::from_bytes(&core).unwrap(), built.core);
     assert!(blob::check_budget(&manifest, 0).is_none());
     assert!(matches!(blob::check_budget(&manifest, 2_000_000), Some(Warning::OverBudget { .. })));
+}
+
+#[test]
+fn site_data_includes_a_way_blob_that_decodes() {
+    let mut built = fixture();
+    let icons = atlas::referenced_icons(&built);
+    let (game, _) = synthetic_game(&icons);
+    let out = tempfile::tempdir().unwrap();
+    let (manifest, _) = write_site_data(&mut built, game.path(), out.path()).unwrap();
+    let entry = manifest.file("way").expect("the manifest lists the way blob");
+    assert!(entry.name_hashed.starts_with("way.") && entry.name_hashed.ends_with(".bin.gz"));
+    assert!(out.path().join(&entry.name_hashed).is_file());
+    assert!(!built.way.grids.is_empty(), "the fixture has maps, so the way data has grids");
+    assert_eq!(blob::read_way(out.path()).unwrap(), built.way);
 }
 
 /// The whole site-data step on a real checkout given by `DHAYAVAR_GAME_DIR`:

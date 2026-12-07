@@ -1,11 +1,12 @@
 //! Writes the site data blobs and `manifest.json`.
 //!
-//! Three blobs, each encoded by `dhayavar_model` (header with magic and
+//! Four blobs, each encoded by `dhayavar_model` (header with magic and
 //! format version, then `postcard`) and gzipped with zopfli:
 //!
 //! * `core`: the [`Dataset`](dhayavar_model::Dataset), loaded on first visit;
 //! * `maps`: [`MapDetails`](dhayavar_model::MapDetails), loaded by map pages;
 //! * `text`: [`TextBlob`](dhayavar_model::TextBlob), loaded by quest pages.
+//! * `way`: [`WayData`](dhayavar_model::WayData), loaded by the Wayfinder page.
 //!
 //! File names are `<name>.<hash>.bin.gz`, the hash being the first 16 hex
 //! digits of the SHA-256 of the gzip file, so a name changes exactly when the
@@ -49,7 +50,7 @@ pub fn content_hash(bytes: &[u8]) -> String {
     Sha256::digest(bytes).iter().take(8).map(|b| format!("{b:02x}")).collect()
 }
 
-/// Encodes, compresses and writes the three blobs into `out` (created if
+/// Encodes, compresses and writes the four blobs into `out` (created if
 /// missing), then `manifest.json`; returns the manifest. The blobs are
 /// compressed in parallel. Files of earlier builds are left in place.
 pub fn write(built: &Built, out: &Path) -> io::Result<Manifest> {
@@ -58,6 +59,7 @@ pub fn write(built: &Built, out: &Path) -> io::Result<Manifest> {
         (BlobKind::Core, built.core.to_bytes()),
         (BlobKind::Maps, built.map_details.to_bytes()),
         (BlobKind::Text, built.text.to_bytes()),
+        (BlobKind::Way, built.way.to_bytes()),
     ];
     let compressed: Vec<Vec<u8>> = std::thread::scope(|s| {
         let handles: Vec<_> = blobs.iter().map(|(_, raw)| s.spawn(|| gzip(raw))).collect();
@@ -112,4 +114,14 @@ pub fn check_budget(manifest: &Manifest, wasm_gz: u64) -> Option<Warning> {
         wasm_gz,
         budget: FIRST_VISIT_BUDGET_GZ,
     })
+}
+
+/// Reads the way data back from a directory written by [`write`].
+pub fn read_way(dir: &Path) -> io::Result<dhayavar_model::WayData> {
+    use std::io::Read as _;
+    let manifest: Manifest = serde_json::from_str(&fs::read_to_string(dir.join(MANIFEST_NAME))?).map_err(io::Error::other)?;
+    let file = manifest.file(BlobKind::Way.name()).ok_or_else(|| io::Error::other("the manifest lists no way blob"))?;
+    let mut raw = Vec::new();
+    flate2::read::GzDecoder::new(fs::File::open(dir.join(&file.name_hashed))?).read_to_end(&mut raw)?;
+    dhayavar_model::WayData::from_bytes(&raw).map_err(|e| io::Error::other(format!("decoding the way blob: {e:?}")))
 }

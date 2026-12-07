@@ -67,7 +67,7 @@ pub fn link(raw: &RawGame) -> (Built, Vec<Warning>) {
             .map(|q| q.stages.iter().map(|s| s.log_text.clone().unwrap_or_default()).collect())
             .collect(),
     };
-    (Built { core: ds, map_details: MapDetails::default(), text }, warnings)
+    (Built { core: ds, map_details: MapDetails::default(), text, way: Default::default() }, warnings)
 }
 
 fn collapse_phrase_duplicates(warnings: Vec<Warning>) -> Vec<Warning> {

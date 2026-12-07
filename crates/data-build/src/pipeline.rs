@@ -6,8 +6,8 @@
 
 use crate::raw::RawGame;
 use crate::warnings::Warning;
-use crate::{atlas, blob, link, maps, quests, search};
-use dhayavar_model::{ActorIdx, Dataset, Manifest, ManifestFile, MapDetails, TextBlob};
+use crate::{atlas, blob, link, maps, quests, search, waygraph};
+use dhayavar_model::{ActorIdx, Dataset, Manifest, ManifestFile, MapDetails, TextBlob, WayData};
 use std::io;
 use std::ops::{Deref, DerefMut};
 use std::path::Path;
@@ -23,6 +23,8 @@ pub struct Built {
     pub map_details: MapDetails,
     /// Quest log text, parallel to `core.quests` and their stages.
     pub text: TextBlob,
+    /// Walkable grids and the route graph, parallel to `core.maps`.
+    pub way: WayData,
 }
 
 impl Deref for Built {
@@ -56,6 +58,7 @@ pub fn build_dataset(raw: RawGame) -> (Built, Vec<Warning>) {
     maps::link_maps(&raw, &mut ds, &mut warnings);
     warnings.extend(quests::build_graphs(&raw, &mut ds));
     ds.core.search = search::build(&ds.core);
+    ds.way = waygraph::build(&raw, &ds, &mut warnings);
     (ds, warnings)
 }
 
