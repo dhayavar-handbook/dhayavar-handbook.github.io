@@ -28,14 +28,15 @@ pub enum Route {
 /// Nav entries in the order the spec fixes: label and the list route.
 /// Home is the brand link and Credits is reached from the footer, so
 /// neither is listed here.
-// Calculator and Wayfinder are hidden until they ship (tasks 16-22); their routes still parse.
-pub const NAV: [(&str, Route); 6] = [
+// The Calculator is hidden until it ships; its route still parses.
+pub const NAV: [(&str, Route); 7] = [
     ("Items", Route::Items),
     ("Monsters", Route::Monsters),
     ("NPCs", Route::Npcs),
     ("Conditions", Route::Conditions),
     ("Quests", Route::Quests),
     ("Maps", Route::Maps),
+    ("Wayfinder", Route::Wayfinder),
 ];
 
 impl Route {
@@ -276,7 +277,8 @@ mod tests {
 
     #[test]
     fn every_list_route_in_the_nav_with_details_round_trips() {
-        for (_, list) in NAV.iter() {
+        // The Wayfinder is a single page with no detail routes.
+        for (_, list) in NAV.iter().filter(|(_, r)| *r != Route::Wayfinder) {
             let detail = list.detail("some_id").expect("list has a detail route");
             assert_eq!(detail.list(), *list);
             assert_eq!(Route::parse(&detail.path()), Some(detail));
@@ -294,7 +296,8 @@ mod tests {
                 "NPCs",
                 "Conditions",
                 "Quests",
-                "Maps"
+                "Maps",
+                "Wayfinder"
             ]
         );
         assert!(NAV

@@ -116,7 +116,7 @@ pub fn meta_for(route: &Route, ds: &Dataset) -> Option<Meta> {
         Route::Maps => list_meta("Maps", format!("The world map and all {} maps of Andor's Trail, with monsters, characters, exits and signs.", ds.maps.len())),
         Route::Credits => list_meta("Credits", "Credits and attribution for the Andor's Trail game, its art and the data this unofficial fan site is built from.".into()),
         Route::Calculator => list_meta("Calculator", "Build calculator for Andor's Trail.".into()),
-        Route::Wayfinder => list_meta("Wayfinder", "Route finder for Andor's Trail.".into()),
+        Route::Wayfinder => list_meta("Wayfinder", "Find the shortest walk between any two tiles of Andor's Trail, across maps, with a step list and maps of each leg. Block a step that does not work for you and it is worked out again.".into()),
         Route::Item(id) => {
             let i = ds.items.iter().find(|i| &i.id == id)?;
             let category = ds.categories.iter().find(|c| c.id == i.category).map_or("item", |c| c.name.as_str());

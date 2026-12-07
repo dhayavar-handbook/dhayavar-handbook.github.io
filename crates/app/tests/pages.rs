@@ -253,6 +253,14 @@ async fn home_tiles_show_counts() {
 }
 
 #[wasm_bindgen_test]
+async fn wayfinder_is_in_the_nav_and_home_tiles() {
+    let page = open("/").await;
+    assert!(page.q("[data-tile=\"wayfinder\"][href=\"/wayfinder\"]").is_some(), "the home page has a Wayfinder tile");
+    assert!(page.q("[data-tile=\"wayfinder\"] [data-tile-count]").is_none(), "the tile has no count");
+    assert!(page.q("nav [data-nav] a[href=\"/wayfinder\"]").is_some(), "the nav lists the Wayfinder");
+}
+
+#[wasm_bindgen_test]
 async fn home_search_lists_live_results_across_entity_types() {
     let page = open("/").await;
     let input: web_sys::HtmlInputElement = page.q("input[data-home-search]").unwrap().unchecked_into();

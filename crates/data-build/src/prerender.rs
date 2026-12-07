@@ -41,10 +41,10 @@ pub struct PageFile {
 
 /// Every page that gets a file: the home page, the section lists, Credits and
 /// each entity that has a page. Quests the game keeps out of its own log are
-/// left out (they are development flags), as are the Calculator and the
-/// Wayfinder until they ship. Order is stable.
+/// left out (they are development flags), as is the Calculator until it
+/// ships. Order is stable.
 pub fn all_routes(ds: &Dataset) -> Vec<Route> {
-    let mut routes = vec![Route::Home, Route::Items, Route::Monsters, Route::Npcs, Route::Conditions, Route::Quests, Route::Maps, Route::Credits];
+    let mut routes = vec![Route::Home, Route::Items, Route::Monsters, Route::Npcs, Route::Conditions, Route::Quests, Route::Maps, Route::Wayfinder, Route::Credits];
     routes.extend(ds.items.iter().map(|i| Route::Item(i.id.clone())));
     routes.extend(ds.actors.iter().filter(|a| a.kind() == ActorKind::Monster).map(|a| Route::Monster(a.id.clone())));
     routes.extend(ds.actors.iter().filter(|a| a.is_person()).map(|a| Route::Npc(a.id.clone())));
@@ -130,6 +130,7 @@ fn body_of(route: &Route, ds: &Dataset, images: &MapImages) -> Option<String> {
                 link(&Route::Conditions, &format!("Conditions ({})", ds.conditions.len())),
                 link(&Route::Quests, "Quests"),
                 link(&Route::Maps, &format!("Maps ({})", ds.maps.len())),
+                link(&Route::Wayfinder, "Wayfinder"),
             ]));
             s
         }
@@ -148,7 +149,8 @@ fn body_of(route: &Route, ds: &Dataset, images: &MapImages) -> Option<String> {
             esc(FORUM_URL),
             esc(PLAY_STORE_URL)
         ),
-        Route::Calculator | Route::Wayfinder => return None,
+        Route::Wayfinder => "<h1>Wayfinder</h1><p>Pick a start tile and an end tile on any two maps of Andor's Trail and get the shortest walk between them, step by step, drawn on the world map and on each map along the way. If a step does not work for you, block it and the route is worked out again. This page needs JavaScript.</p>".to_string(),
+        Route::Calculator => return None,
         Route::Item(id) => {
             let i = ds.items.iter().find(|i| &i.id == id)?;
             let category = ds.categories.iter().find(|c| c.id == i.category).map_or(i.category.as_str(), |c| c.name.as_str());
@@ -253,6 +255,7 @@ fn frame(body: &str) -> String {
         ("Conditions", Route::Conditions),
         ("Quests", Route::Quests),
         ("Maps", Route::Maps),
+        ("Wayfinder", Route::Wayfinder),
     ]
     .iter()
     .map(|(label, r)| link(r, label))
