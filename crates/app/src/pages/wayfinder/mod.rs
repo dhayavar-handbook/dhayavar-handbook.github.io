@@ -1,7 +1,9 @@
 //! The Wayfinder page: pick a start and an end tile; the address holds the
-//! state (see [`state`]). The route is listed in the [`sidebar`]; the overview
-//! and per-step maps are added by a later task.
+//! state (see [`state`]). The route is listed in the [`sidebar`], drawn over the
+//! world map by the [`overview`], and a selected step opens its map ([`leg`]).
 
+pub mod leg;
+pub mod overview;
 pub mod picker;
 pub mod sidebar;
 pub mod state;
@@ -12,6 +14,8 @@ use crate::router::use_router;
 use dhayavar_game_logic::wayfinder::{find_route, Place};
 use dhayavar_model::{Dataset, MapIdx};
 use leptos::prelude::*;
+use leg::Leg;
+use overview::Overview;
 use picker::{MapSearch, TilePicker};
 use sidebar::Sidebar;
 use state::WayQuery;
@@ -117,10 +121,21 @@ fn Wayfinder(ds: Rc<Dataset>) -> impl IntoView {
     let sidebar = move || {
         let (w, result) = route()?;
         let steps = Signal::derive(move || result.clone());
+        let ok_steps = Signal::derive(move || steps.get().unwrap_or_default());
+        let leg = move || {
+            let step = steps.get().ok()?.get(selected.get()?).cloned()?;
+            Some(view! { <Leg ds=sizes.get_value() step on_close=Callback::new(move |()| selected.set(None))/> })
+        };
         Some(view! {
-            <Sidebar ds=sizes.get_value() way=w steps blocked=Signal::derive(move || query().blocked) selected
-                on_block=Callback::new(move |id| change_blocked(&move |v| v.push(id)))
-                on_unblock=Callback::new(move |id| change_blocked(&move |v| v.retain(|&x| x != id)))/>
+            <div class="way-route-view">
+                <Sidebar ds=sizes.get_value() way=w steps blocked=Signal::derive(move || query().blocked) selected
+                    on_block=Callback::new(move |id| change_blocked(&move |v| v.push(id)))
+                    on_unblock=Callback::new(move |id| change_blocked(&move |v| v.retain(|&x| x != id)))/>
+                <div class="way-maps">
+                    {leg}
+                    <Overview ds=sizes.get_value() steps=ok_steps/>
+                </div>
+            </div>
         })
     };
 

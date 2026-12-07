@@ -74,6 +74,10 @@ fn ensure_stylesheet() {
 }
 
 async fn open_with(path: &str, way: Option<WayData>) -> Page {
+    open_ds(path, way, test_dataset()).await
+}
+
+async fn open_ds(path: &str, way: Option<WayData>, ds: Dataset) -> Page {
     ensure_stylesheet();
     if let Some(ls) = window().local_storage().ok().flatten() {
         ls.set_item(ACK_KEY, "1").unwrap();
@@ -82,7 +86,7 @@ async fn open_with(path: &str, way: Option<WayData>) -> Page {
     let host: HtmlElement = document().create_element("div").unwrap().unchecked_into();
     document().body().unwrap().append_child(&host).unwrap();
     let mount = mount_to(host.clone(), move || {
-        provide_context(data::resource_from(test_dataset()));
+        provide_context(data::resource_from(ds.clone()));
         provide_context(data::map_images_resource_from(test_images()));
         if let Some(way) = way.clone() {
             provide_context(data::way_data_resource_from(way));
@@ -274,4 +278,50 @@ async fn a_tile_that_cannot_be_walked_on_says_so() {
     way.grids[0].bits[(10 * 30 + 12) / 8] &= !(1 << ((10 * 30 + 12) % 8));
     let page = open_with(&format!("/wayfinder?{START}&{END}"), Some(way)).await;
     assert!(page.text("[data-way-error]").contains("start tile cannot be walked on"));
+}
+
+// ---- the overview and the per-step map ----
+
+/// Both test maps on one segment, side by side; with `placed_second` false only the first is.
+fn placed_dataset(placed_second: bool) -> Dataset {
+    let mut ds = test_dataset();
+    ds.maps[0].segment = Some(0);
+    let mut maps = vec![MapIdx(0)];
+    let mut positions = vec![(0, 0)];
+    if placed_second {
+        ds.maps[1].segment = Some(0);
+        maps.push(MapIdx(1));
+        positions.push((30, 0));
+    }
+    ds.segments = vec![Segment { id: "s".into(), name: "World".into(), summary: String::new(), x: 0, y: 0, maps, positions }];
+    ds
+}
+
+#[wasm_bindgen_test]
+async fn overview_draws_the_route_over_the_world_map() {
+    let page = open_ds(&format!("/wayfinder?{START}&{END}"), Some(route_way(true, teleport())), placed_dataset(true)).await;
+    assert!(page.q("[data-way-overview] [data-way-route]").is_some(), "the world map carries the route");
+    let lines = page.host.query_selector_all("[data-way-route] polyline").unwrap().length();
+    assert_eq!(lines, 2, "one line per walking leg");
+    assert!(page.q("[data-way-unplaced]").is_none());
+}
+
+#[wasm_bindgen_test]
+async fn clicking_a_step_opens_its_map_with_the_leg() {
+    let page = open_ds(&format!("/wayfinder?{START}&{END}"), Some(route_way(true, teleport())), placed_dataset(true)).await;
+    assert!(page.q("[data-way-leg]").is_none());
+    page.q("[data-way-open=\"0\"]").unwrap().click();
+    tick().await;
+    assert!(page.q("[data-way-leg] [data-way-leg-image]").is_some(), "the local map is shown");
+    let line = page.q("[data-way-leg-route] polyline").unwrap();
+    assert_eq!(line.get_attribute("points").unwrap(), "400,336 368,336 336,336");
+}
+
+#[wasm_bindgen_test]
+async fn step_on_an_unplaced_map_shows_the_note_and_still_opens_its_map() {
+    let page = open_ds(&format!("/wayfinder?{START}&{END}"), Some(route_way(true, teleport())), placed_dataset(false)).await;
+    assert!(page.text("[data-way-unplaced]").contains("1 step is on maps that are not on the world map"), "{}", page.text("[data-way-unplaced]"));
+    page.q("[data-way-open=\"2\"]").unwrap().click();
+    tick().await;
+    assert!(page.q("[data-way-leg] [data-way-leg-image]").is_some());
 }
