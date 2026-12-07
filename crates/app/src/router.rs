@@ -32,6 +32,11 @@ impl Router {
         self.query.with(|q| param_of(q, name))
     }
 
+    /// The query string of the current location, without the `?`.
+    pub fn search(&self) -> String {
+        self.query.get()
+    }
+
     /// Shows `target` (a path, possibly with query or fragment) and adds a
     /// history entry.
     pub fn navigate(&self, target: &str) {

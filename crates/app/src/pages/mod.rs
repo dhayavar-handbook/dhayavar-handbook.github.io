@@ -10,6 +10,7 @@ pub mod items;
 pub mod monsters;
 pub mod npcs;
 pub mod quests;
+pub mod wayfinder;
 
 use crate::router::use_router;
 use dhayavar_game_logic::routes::Route;
@@ -33,6 +34,7 @@ pub fn Pages() -> impl IntoView {
         Some(Route::Conditions) => conditions::ConditionsPage().into_any(),
         Some(Route::Quests) => quests::QuestsPage().into_any(),
         Some(Route::Maps) => maps::MapsPage().into_any(),
+        Some(Route::Wayfinder) => wayfinder::WayfinderPage().into_any(),
         Some(route) => view! { <Placeholder route/> }.into_any(),
         None => view! { <NotFound/> }.into_any(),
     }

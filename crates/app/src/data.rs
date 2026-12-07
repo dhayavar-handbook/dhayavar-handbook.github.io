@@ -6,7 +6,7 @@
 //! hostile file cannot make the page allocate without bound.
 
 use dhayavar_model::blob::FORMAT_VERSION;
-use dhayavar_model::{Dataset, Manifest, MapDetails, MapImages, TextBlob};
+use dhayavar_model::{Dataset, Manifest, MapDetails, MapImages, TextBlob, WayData};
 use js_sys::{Reflect, Uint8Array};
 use leptos::prelude::*;
 use std::rc::Rc;
@@ -340,4 +340,28 @@ mod tests {
         fill_version(&mut ds, &m);
         assert_eq!(ds.version, "0.8.19");
     }
+}
+
+/// Walkable grids and the route graph (the `way` blob), loaded only by the Wayfinder page.
+pub type WayDataResource = LocalResource<Result<Rc<WayData>, String>>;
+
+/// Way data that is already loaded: for tests and previews.
+pub fn way_data_resource_from(way: WayData) -> WayDataResource {
+    let way = Rc::new(way);
+    LocalResource::new(move || {
+        let way = way.clone();
+        async move { Ok(way) }
+    })
+}
+
+/// The way data: an ancestor's resource (tests) wins, otherwise the caller
+/// starts the fetch.
+pub fn use_way_data() -> WayDataResource {
+    if let Some(w) = use_context::<WayDataResource>() {
+        return w;
+    }
+    LocalResource::new(|| async {
+        let bytes = load_blob("way").await?;
+        Ok(Rc::new(WayData::from_bytes(&bytes).map_err(|e| e.to_string())?))
+    })
 }
