@@ -1,7 +1,7 @@
 //! The map of one step, opened from the sidebar: the local map picture with
 //! the leg's tile path drawn over it.
 
-use super::overview::points;
+use super::overview::{line_width, points};
 use crate::data::use_map_images;
 use crate::pages::maps::viewport::{Viewport, ViewportCtl};
 use crate::pages::maps::viewport_math::Rect;
@@ -32,27 +32,32 @@ pub fn Leg(ds: Rc<Dataset>, step: Step, on_close: Callback<()>) -> impl IntoView
         .into_any();
     };
     let (id, name, width) = map;
-    let image = images.get_untracked().and_then(Result::ok).and_then(|i| i.maps.get(&id).cloned());
     let heading = name.clone();
-    let body = match image {
-        None => view! { <p class="status">"No picture of this map."</p> }.into_any(),
-        Some(i) => {
-            let tile = f64::from(i.width) / f64::from(width.max(1));
-            let ctl = ViewportCtl::new(Rect::new(0.0, 0.0, f64::from(i.width), f64::from(i.height)));
-            let line: Vec<(f64, f64)> = match &step {
-                Step::Walk { tiles, .. } => tiles.iter().map(|&(x, y)| ((f64::from(x) + 0.5) * tile, (f64::from(y) + 0.5) * tile)).collect(),
-                _ => Vec::new(),
-            };
-            view! {
-                <Viewport ctl label=format!("Map of {name}")>
-                    <img data-way-leg-image alt=format!("Map of {name}") draggable="false" src=format!("/maps/{}", i.file) width=i.width height=i.height/>
-                    <svg class="way-route" data-way-leg-route width=i.width height=i.height>
-                        <polyline points=points(&line) fill="none" stroke="#ffd54a" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
-                    </svg>
-                </Viewport>
-            }
-            .into_any()
+    // The pictures may still be on their way: show the map as soon as they arrive.
+    let body = move || {
+        let name = name.clone();
+        let loaded = match images.get() {
+            None => return view! { <p class="status" role="status">"Loading the picture…"</p> }.into_any(),
+            Some(loaded) => loaded,
+        };
+        let Some(i) = loaded.ok().and_then(|i| i.maps.get(&id).cloned()) else {
+            return view! { <p class="status">"No picture of this map."</p> }.into_any();
+        };
+        let tile = f64::from(i.width) / f64::from(width.max(1));
+        let ctl = ViewportCtl::new(Rect::new(0.0, 0.0, f64::from(i.width), f64::from(i.height)));
+        let line: Vec<(f64, f64)> = match &step {
+            Step::Walk { tiles, .. } => tiles.iter().map(|&(x, y)| ((f64::from(x) + 0.5) * tile, (f64::from(y) + 0.5) * tile)).collect(),
+            _ => Vec::new(),
+        };
+        view! {
+            <Viewport ctl label=format!("Map of {name}")>
+                <img data-way-leg-image alt=format!("Map of {name}") draggable="false" src=format!("/maps/{}", i.file) width=i.width height=i.height/>
+                <svg class="way-route" data-way-leg-route width=i.width height=i.height>
+                    <polyline points=points(&line) fill="none" stroke="#ffd54a" stroke-width=line_width(ctl) stroke-linejoin="round" stroke-linecap="round"/>
+                </svg>
+            </Viewport>
         }
+        .into_any()
     };
     view! {
         <section class="way-leg" data-way-leg>

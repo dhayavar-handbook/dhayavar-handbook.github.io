@@ -78,6 +78,11 @@ async fn open_with(path: &str, way: Option<WayData>) -> Page {
 }
 
 async fn open_ds(path: &str, way: Option<WayData>, ds: Dataset) -> Page {
+    open_full(path, way, ds, true).await
+}
+
+/// `with_images` false leaves the map pictures to be fetched, as on the real site.
+async fn open_full(path: &str, way: Option<WayData>, ds: Dataset, with_images: bool) -> Page {
     ensure_stylesheet();
     if let Some(ls) = window().local_storage().ok().flatten() {
         ls.set_item(ACK_KEY, "1").unwrap();
@@ -87,7 +92,9 @@ async fn open_ds(path: &str, way: Option<WayData>, ds: Dataset) -> Page {
     document().body().unwrap().append_child(&host).unwrap();
     let mount = mount_to(host.clone(), move || {
         provide_context(data::resource_from(ds.clone()));
-        provide_context(data::map_images_resource_from(test_images()));
+        if with_images {
+            provide_context(data::map_images_resource_from(test_images()));
+        }
         if let Some(way) = way.clone() {
             provide_context(data::way_data_resource_from(way));
         }
@@ -343,4 +350,50 @@ async fn step_on_an_unplaced_map_shows_the_note_and_still_opens_its_map() {
     page.q("[data-way-open=\"2\"]").unwrap().click();
     tick().await;
     assert!(page.q("[data-way-leg] [data-way-leg-image]").is_some());
+}
+
+/// Makes `window.fetch` answer `/maps/maps.json` (after the page is already up), as the site does.
+fn serve_maps_json() {
+    let json = r#"{"game_commit":null,"maps":{"fallhaven":{"file":"fallhaven.aaaa.png","thumb":"fallhaven.aaaa.thumb.png","width":960,"height":640},"undertell_00":{"file":"undertell_00.aaaa.png","thumb":"undertell_00.aaaa.thumb.png","width":960,"height":640}}}"#;
+    let f = js_sys::Function::new_with_args("json", "window.__realFetch = window.fetch; window.fetch = (u) => Promise.resolve(new Response(json));");
+    f.call1(&JsValue::NULL, &JsValue::from_str(json)).unwrap();
+}
+
+#[wasm_bindgen_test]
+async fn a_step_opened_before_the_pictures_are_fetched_still_gets_its_map() {
+    serve_maps_json();
+    let page = open_full(&format!("/wayfinder?{START}&{END}"), Some(route_way(true, teleport())), placed_dataset(true), false).await;
+    page.q("[data-way-open=\"0\"]").unwrap().click();
+    for _ in 0..40 {
+        // A fetch settles on the event loop, not in a microtask: give it real time.
+        let wait = js_sys::Promise::new(&mut |ok, _| {
+            window().set_timeout_with_callback_and_timeout_and_arguments_0(&ok, 25).unwrap();
+        });
+        wasm_bindgen_futures::JsFuture::from(wait).await.unwrap();
+        tick().await;
+        if page.q("[data-way-leg-image]").is_some() {
+            break;
+        }
+    }
+    let text = page.text("[data-way-leg]");
+    restore_fetch();
+    assert!(!text.contains("No picture"), "{text}");
+    assert!(page.q("[data-way-leg] [data-way-leg-image]").is_some(), "the picture arrives when it is fetched");
+}
+
+#[wasm_bindgen_test]
+async fn the_route_line_stays_about_three_pixels_wide_at_any_zoom() {
+    let page = open_ds(&format!("/wayfinder?{START}&{END}"), Some(route_way(true, teleport())), placed_dataset(true)).await;
+    let on_screen = |page: &Page| {
+        let width: f64 = page.q("[data-way-overview] polyline").expect("a line").get_attribute("stroke-width").unwrap().parse().unwrap();
+        let style = page.q("[data-way-overview] [data-viewport-content]").unwrap().get_attribute("style").unwrap();
+        let scale: f64 = style.split("scale(").nth(1).unwrap().split(')').next().unwrap().parse().unwrap();
+        width * scale
+    };
+    let before = on_screen(&page);
+    assert!((2.0..=4.0).contains(&before), "{before}px on screen");
+    page.q("[data-way-overview] button[aria-label=\"Zoom in\"]").unwrap().click();
+    tick().await;
+    let after = on_screen(&page);
+    assert!((2.0..=4.0).contains(&after), "{after}px on screen after zooming in");
 }

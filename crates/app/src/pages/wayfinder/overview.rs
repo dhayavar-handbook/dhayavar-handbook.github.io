@@ -68,6 +68,16 @@ pub fn overview_polyline(steps: &[Step], ds: &Dataset) -> OverviewRoute {
     out
 }
 
+/// How wide the route line is drawn on screen, in pixels.
+const LINE_PX: f64 = 3.0;
+
+/// Stroke width in map units that shows as [`LINE_PX`] at the viewport's
+/// current zoom. (`vector-effect: non-scaling-stroke` does not paint on the
+/// big, scaled-down world map in Chromium, so the width follows the zoom.)
+pub fn line_width(ctl: ViewportCtl) -> impl Fn() -> String + Clone + 'static {
+    move || format!("{:.2}", LINE_PX / ctl.view().get().scale.max(1e-6))
+}
+
 pub fn points(line: &[(f64, f64)]) -> String {
     line.iter().map(|(x, y)| format!("{x},{y}")).collect::<Vec<_>>().join(" ")
 }
@@ -110,7 +120,7 @@ fn SegmentView(ds: Rc<Dataset>, route: SegmentRoute) -> impl IntoView {
     let lines = route
         .lines
         .iter()
-        .map(|l| view! { <polyline points=points(l) fill="none" stroke="#ffd54a" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/> })
+        .map(|l| view! { <polyline points=points(l) fill="none" stroke="#ffd54a" stroke-width=line_width(ctl) stroke-linejoin="round" stroke-linecap="round"/> })
         .collect_view();
     view! {
         <h3>{name.clone()}</h3>
