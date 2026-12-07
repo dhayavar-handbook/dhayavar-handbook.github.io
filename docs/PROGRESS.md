@@ -33,7 +33,7 @@ Tasks 6 ran before 5 on purpose: hostile-NPC detection needs spawn data.
 | 13 | Home, Items, Monsters; effect sentences; `/categories` redirect | done; 8 native effect tests, 9 browser tests |
 | 14 | NPCs, Conditions, Quests; lane layout for quest graphs | done; 6 native lane tests, 9 browser tests |
 | 15 | Maps: pan/zoom viewport, world map with panel, search and cave markers, local map with monster icons (not spawn areas), signs, containers, exits and `?focus=` | done; 13 native tests, 13 browser tests; owner fixes: pan from a map image, monsters instead of spawn areas |
-| 16 | Wayfinder | in progress (W1-W7 done). STOPPED at W7 per plan: the real `way` blob is 974,076 bytes gzipped (2.5 MB raw), over the 600 KB limit. Cause: 204,527 `Walk` edges of 220,505 (11,552 nodes); grids are only 62 KB raw. Owner decides the fix (e.g. compute walk costs from the grids at route time instead of storing them) |
+| 16 | Wayfinder | in progress (W1-W7 done). The real `way` blob is 974,076 bytes gzipped (2.5 MB raw), over the plan's 600 KB limit; owner accepted it (2026-12-07), loaded on the Wayfinder page only |
 
 Owner has started manual testing on the real data (world map panning and local map markers reviewed; fixes above). Still unchecked: overworld speed with 567 images, quest graphs with many lanes, the Potions tab (assumes category id `potion`). Manual-test recipe: `trunk build --dist <dir>` plus a static server that serves `dist/data` and `dist/maps` and falls back to `index.html`.
 
