@@ -120,7 +120,7 @@ pub fn link_maps(raw: &RawGame, built: &mut Built, warnings: &mut Vec<Warning>) 
 
 /// Parses every map file; a broken file is warned about and left out. A map
 /// id that occurs twice keeps its last copy (at its first position).
-fn parse_maps(raw: &RawGame, warnings: &mut Vec<Warning>) -> Vec<(String, TmxMap)> {
+pub(crate) fn parse_maps(raw: &RawGame, warnings: &mut Vec<Warning>) -> Vec<(String, TmxMap)> {
     let mut out: Vec<(String, TmxMap)> = Vec::new();
     let mut seen: HashMap<&str, usize> = HashMap::new();
     for m in &raw.maps {

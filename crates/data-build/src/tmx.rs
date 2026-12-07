@@ -46,8 +46,31 @@ pub struct Layer {
     pub data: Vec<u32>,
 }
 
-/// A parsed map. Tile data lives here only; the `Dataset` keeps objects.
+/// A `replace` object: while its requirement holds, the named layers are copied
+/// over its rectangle (this is how doors open).
 #[derive(Debug, Clone, PartialEq)]
+pub struct Replace {
+    pub name: String,
+    pub rect: MapRect,
+    /// `(base layer, source layer)` pairs, for example `("Walkable", "Walkable_1")`.
+    pub layer_changes: Vec<(String, String)>,
+    /// The `require*` properties as written, `(name, value)`.
+    pub require: Vec<(String, String)>,
+}
+
+/// A `key` object: while its requirement is not met the game refuses entry to its tiles.
+#[derive(Debug, Clone)]
+pub struct KeyArea {
+    pub rect: MapRect,
+    pub name: String,
+    /// Object group of the object and that group's `active` property.
+    pub group: String,
+    pub group_active: bool,
+    pub require: RawRequirement,
+}
+
+/// A parsed map. Tile data lives here only; the `Dataset` keeps objects.
+#[derive(Debug, Clone)]
 pub struct TmxMap {
     pub width: u32,
     pub height: u32,
@@ -60,6 +83,8 @@ pub struct TmxMap {
     pub containers: Vec<Container>,
     pub scripts: Vec<Script>,
     pub exits: Vec<MapExit>,
+    pub replaces: Vec<Replace>,
+    pub keys: Vec<KeyArea>,
 }
 
 fn num(node: Node, attr: &'static str, element: &'static str) -> Result<u32, TmxError> {
@@ -86,6 +111,8 @@ pub fn parse(xml: &str) -> Result<TmxMap, TmxError> {
         containers: Vec::new(),
         scripts: Vec::new(),
         exits: Vec::new(),
+        replaces: Vec::new(),
+        keys: Vec::new(),
     };
     for e in root.children().filter(Node::is_element) {
         match e.tag_name().name() {
@@ -95,8 +122,10 @@ pub fn parse(xml: &str) -> Result<TmxMap, TmxError> {
                 map.layers.push(l);
             }
             "objectgroup" => {
+                let group = e.attribute("name").unwrap_or_default().to_string();
+                let group_active = active(e);
                 for o in e.children().filter(|n| n.has_tag_name("object")) {
-                    object(o, &mut map)?;
+                    object(o, &mut map, &group, group_active)?;
                 }
             }
             _ => {}
@@ -216,7 +245,7 @@ fn property<'a>(o: Node<'a, '_>, name: &str) -> Option<&'a str> {
     props.children().filter(|n| n.has_tag_name("property")).find(|p| p.attribute("name") == Some(name))?.attribute("value")
 }
 
-fn object(o: Node, map: &mut TmxMap) -> Result<(), TmxError> {
+fn object(o: Node, map: &mut TmxMap, group: &str, group_active: bool) -> Result<(), TmxError> {
     let int = |a: &'static str| -> Result<i32, TmxError> {
         o.attribute(a)
             .and_then(|v| v.trim().parse::<f64>().ok())
@@ -237,6 +266,29 @@ fn object(o: Node, map: &mut TmxMap) -> Result<(), TmxError> {
         Some("script") => map.scripts.push(Script { rect, name, when: text("when") }),
         Some("mapchange") => {
             map.exits.push(MapExit { rect, name, to_map: text("map"), place: text("place"), target: None })
+        }
+        Some(t) if t.eq_ignore_ascii_case("replace") => {
+            let mut layer_changes = Vec::new();
+            let mut require = Vec::new();
+            let props = o.children().find(|n| n.has_tag_name("properties"));
+            for p in props.iter().flat_map(|p| p.children().filter(|n| n.has_tag_name("property"))) {
+                let (k, v) = (p.attribute("name").unwrap_or_default(), p.attribute("value").unwrap_or_default());
+                if k.len() > 7 && k[..7].eq_ignore_ascii_case("require") {
+                    require.push((k.to_string(), v.to_string()));
+                } else {
+                    layer_changes.push((k.to_string(), v.to_string()));
+                }
+            }
+            map.replaces.push(Replace { name, rect, layer_changes, require });
+        }
+        Some(t) if t.eq_ignore_ascii_case("key") => {
+            let require = RawRequirement {
+                require_type: property(o, "requireType").unwrap_or("questProgress").to_string(),
+                require_id: property(o, "requireId").map(str::to_string),
+                value: property(o, "requireValue").and_then(|v| v.trim().parse().ok()),
+                negate: Some(property(o, "requireNegation").is_some_and(|v| v.eq_ignore_ascii_case("true"))),
+            };
+            map.keys.push(KeyArea { rect, name, group: group.to_string(), group_active, require });
         }
         _ => {}
     }
