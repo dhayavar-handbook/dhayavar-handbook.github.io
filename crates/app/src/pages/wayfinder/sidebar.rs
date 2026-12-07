@@ -12,17 +12,19 @@ fn map_name(ds: &Dataset, map: MapIdx) -> String {
 }
 
 /// The label of a step; the door-swap condition names are linked separately.
-fn label(ds: &Dataset, step: &Step) -> String {
-    match step {
+/// A map change has none: the maps either side name it and the map shows the
+/// exit and entrance, so it is not listed.
+fn label(ds: &Dataset, step: &Step) -> Option<String> {
+    Some(match step {
         Step::Walk { map, tiles } => {
             let n = tiles.len().saturating_sub(1);
             format!("Walk {n} {} in {}", if n == 1 { "tile" } else { "tiles" }, map_name(ds, *map))
         }
-        Step::MapChange { from_map, to_map, .. } => format!("Leave {} for {}", map_name(ds, *from_map), map_name(ds, *to_map)),
+        Step::MapChange { .. } => return None,
         Step::Teleport { map, how, .. } => format!("Teleport from {}: {how}", map_name(ds, *map)),
         Step::DoorSwap { map, .. } => format!("Pass the door in {}, once", map_name(ds, *map)),
         Step::MineHop { .. } => "Cross the pitch-black mine: the route changes each playthrough".to_string(),
-    }
+    })
 }
 
 /// The edge a step stands for, if it is one the player can block.
@@ -77,7 +79,7 @@ pub fn Sidebar(
                 {steps
                     .into_iter()
                     .enumerate()
-                    .map(|(i, step)| {
+                    .filter_map(|(i, step)| {
                         let (text, edge, condition) = ds.with_value(|ds| {
                             let condition = match &step {
                                 Step::DoorSwap { condition, .. } => Some(condition_links(ds, condition)),
@@ -85,8 +87,9 @@ pub fn Sidebar(
                             };
                             (label(ds, &step), way.with_value(|w| blockable_edge(w, &step)), condition)
                         });
+                        let text = text?;
                         let is_mine = matches!(step, Step::MineHop { .. });
-                        view! {
+                        Some(view! {
                             <li data-way-step=i data-way-mine=is_mine.then_some("") aria-current=move || (selected.get() == Some(i)).then_some("step")>
                                 <button type="button" class="btn-link" data-way-open=i on:click=move |_| selected.set(Some(i))>{text}</button>
                                 {condition.map(|c| view! { <span class="way-condition">" ("{c}")"</span> })}
@@ -94,7 +97,7 @@ pub fn Sidebar(
                                     <button type="button" data-way-block=id on:click=move |_| on_block.run(id)>"Doesn't work for me"</button>
                                 })}
                             </li>
-                        }
+                        })
                     })
                     .collect_view()}
             </ol>

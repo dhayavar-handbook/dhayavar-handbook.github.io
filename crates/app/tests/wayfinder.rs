@@ -250,7 +250,8 @@ async fn blocking_a_step_reroutes() {
     tick().await;
     assert_eq!(location_search(), format!("?{START}&{END}&blocked=0"));
     let steps = steps(&page);
-    assert!(steps.iter().any(|s| s.contains("Leave Fallhaven for Undertell 00")), "{steps:?}");
+    assert_eq!(steps.len(), 2, "the map change is not listed: {steps:?}");
+    assert!(!steps.iter().any(|s| s.contains("Leave")), "{steps:?}");
     assert!(!steps.iter().any(|s| s.contains("Teleport")), "{steps:?}");
     assert!(page.text("[data-way-blocked]").contains("Blocked steps"));
 }
