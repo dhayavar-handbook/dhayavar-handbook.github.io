@@ -576,6 +576,8 @@ kbd {
 .way-picker-frame img { cursor: crosshair; max-width: none; }
 .way-tile { position: absolute; box-sizing: border-box; border: 2px solid #ffd54a; background: rgba(255, 213, 74, 0.35); pointer-events: none; }
 .way-notes { color: var(--muted, #aaa); }
+.way-world .viewport { height: 50vh; }
+.way-world .gmap { padding: 0; border: 0; background: none; cursor: pointer; }
 .way-route-view { display: grid; grid-template-columns: minmax(240px, 1fr) 3fr; gap: 16px; align-items: start; }
 .way-maps .viewport { height: 60vh; }
 .way-route { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }

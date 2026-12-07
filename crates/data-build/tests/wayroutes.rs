@@ -76,3 +76,14 @@ fn mine_appears_as_one_step() {
     let steps = find_route(&data, Place { map: from.map, tile: from.tile }, Place { map: to.map, tile: to.tile }, &HashSet::new()).unwrap();
     assert_eq!(steps, [Step::MineHop { edge: e.id }]);
 }
+
+#[test]
+#[ignore = "needs DHAYAVAR_GAME_DIR pointing at a real game checkout"]
+fn crossglen_to_blackwater_mountain_has_a_route() {
+    // The Ratdom "bad dream" key areas seal Crossglen's exits only while the dream runs;
+    // the game removes that stage afterwards, so the solved world must leave the village.
+    let (data, built) = real();
+    let place = |id: &str, tile| Place { map: dhayavar_model::MapIdx(built.core.maps.iter().position(|m| m.id == id).unwrap() as u32), tile };
+    let route = find_route(&data, place("crossglen", (5, 6)), place("blackwater_mountain5", (9, 12)), &HashSet::new());
+    assert!(route.is_ok(), "{route:?}");
+}

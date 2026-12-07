@@ -101,6 +101,21 @@ fn unmet_key_area_blocks_every_move_into_its_tiles() {
     assert_eq!(walk_bitmap(&m).blocked_moves.len(), 2);
 }
 
+#[test]
+fn key_area_that_needs_a_stage_the_game_removes_does_not_block() {
+    use dhayavar_data_build::waygrid::{walk_bitmap_in, RemovedStages};
+    // "Not (stage 1 of q)": the stage is only held while some event runs; the game removes it afterwards.
+    let unmet = r#"<property name="requireId" value="q"/><property name="requireNegation" value="true"/><property name="requireType" value="questProgress"/><property name="requireValue" value="1"/>"#;
+    let m = map(3, 1, &format!("{}{}", walkable_tiles(&["..."]), key(true, unmet)));
+    let mut removed = RemovedStages::new();
+    assert_eq!(walk_bitmap_in(&m, true, &removed).blocked_moves, [(0, 1), (1, 2)], "never removed: an invisible wall");
+    removed.insert(("other".into(), 1));
+    removed.insert(("q".into(), 2));
+    assert_eq!(walk_bitmap_in(&m, true, &removed).blocked_moves.len(), 2, "another quest or stage does not count");
+    removed.insert(("q".into(), 1));
+    assert!(walk_bitmap_in(&m, true, &removed).blocked_moves.is_empty(), "removed: the solved world can enter");
+}
+
 fn real_dir() -> std::path::PathBuf {
     let dir = std::env::var("DHAYAVAR_GAME_DIR").expect("set DHAYAVAR_GAME_DIR");
     Path::new(&dir).join("AndorsTrail/res/xml")

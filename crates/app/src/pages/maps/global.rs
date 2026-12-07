@@ -25,7 +25,7 @@ fn selection_for_segment(ds: &Dataset, segment: u32) -> Option<(usize, usize)> {
 }
 
 /// The overworld group's first level, else the first one there is.
-fn initial_selection(ds: &Dataset) -> (usize, usize) {
+pub(crate) fn initial_selection(ds: &Dataset) -> (usize, usize) {
     ds.groups.iter().position(|g| g.kind == GroupKind::Overworld).map_or((0, 0), |g| (g, 0))
 }
 

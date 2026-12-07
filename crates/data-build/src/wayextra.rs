@@ -150,12 +150,12 @@ fn reachable(cx: &Conversations, root: usize) -> Vec<usize> {
 
 /// Turns walk edges that need a door swap into `DoorSwap` edges, then
 /// replaces the mine by hops. Runs after the walking edges exist.
-pub(crate) fn gate(parsed: &[(String, TmxMap)], data: &mut WayData, warnings: &mut Vec<Warning>) {
-    mark_doors(parsed, data);
+pub(crate) fn gate(parsed: &[(String, TmxMap)], data: &mut WayData, warnings: &mut Vec<Warning>, removed: &waygrid::RemovedStages) {
+    mark_doors(parsed, data, removed);
     hop_over_mine(parsed, data, warnings);
 }
 
-fn mark_doors(parsed: &[(String, TmxMap)], data: &mut WayData) {
+fn mark_doors(parsed: &[(String, TmxMap)], data: &mut WayData, removed: &waygrid::RemovedStages) {
     let mut base_dist: HashMap<NodeId, Vec<Option<u32>>> = HashMap::new();
     for e in 0..data.edges.len() {
         if data.edges[e].kind != EdgeKind::Walk {
@@ -169,7 +169,7 @@ fn mark_doors(parsed: &[(String, TmxMap)], data: &mut WayData) {
         }
         let (from_id, from_tile, to_tile) = (data.edges[e].from, from.tile, to.tile);
         let base = base_dist.entry(from_id).or_insert_with(|| {
-            let bitmap = waygrid::walk_bitmap_with(t, false);
+            let bitmap = waygrid::walk_bitmap_in(t, false, removed);
             Grid::new(&bitmap).distances_from(from_tile)
         });
         if base[(to_tile.1 * t.width + to_tile.0) as usize].is_some() {

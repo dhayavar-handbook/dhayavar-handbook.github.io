@@ -24,7 +24,8 @@ use std::collections::{HashMap, HashSet};
 pub fn build(raw: &RawGame, built: &Built, warnings: &mut Vec<Warning>) -> WayData {
     let mut scratch = Vec::new();
     let parsed = maps::parse_maps(raw, &mut scratch);
-    let grids: Vec<WalkBitmap> = parsed.iter().map(|(_, t)| waygrid::walk_bitmap(t)).collect();
+    let removed = waygrid::removed_stages(raw);
+    let grids: Vec<WalkBitmap> = parsed.iter().map(|(_, t)| waygrid::walk_bitmap_in(t, true, &removed)).collect();
     let by_id: HashMap<&str, usize> = parsed.iter().enumerate().map(|(i, (id, _))| (id.as_str(), i)).collect();
     debug_assert!(parsed.iter().zip(&built.maps).all(|((id, _), m)| *id == m.id));
 
@@ -85,7 +86,7 @@ pub fn build(raw: &RawGame, built: &Built, warnings: &mut Vec<Warning>) -> WayDa
     wayextra::teleports(raw, built, &parsed, &grids, &mut nodes, &mut edges, warnings);
     add_walks(&parsed, &grids, &mut nodes, &mut edges);
     let mut data = WayData { nodes, edges, grids };
-    wayextra::gate(&parsed, &mut data, warnings);
+    wayextra::gate(&parsed, &mut data, warnings, &removed);
     data
 }
 

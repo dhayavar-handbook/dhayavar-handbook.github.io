@@ -294,7 +294,26 @@ fn placed_dataset(placed_second: bool) -> Dataset {
         positions.push((30, 0));
     }
     ds.segments = vec![Segment { id: "s".into(), name: "World".into(), summary: String::new(), x: 0, y: 0, maps, positions }];
+    ds.groups = vec![MapGroup { name: "Overworld".into(), kind: GroupKind::Overworld, levels: vec![GroupLevel { label: "Overworld".into(), segment: 0 }] }];
     ds
+}
+
+#[wasm_bindgen_test]
+async fn picking_a_map_on_the_world_map_chooses_it() {
+    let page = open_ds("/wayfinder", Some(test_way()), placed_dataset(true)).await;
+    assert!(page.q("[data-way-world=\"start\"]").is_none(), "the world map starts closed");
+    page.q("[data-way-world-open=\"start\"]").expect("a button to open the world map").click();
+    tick().await;
+    assert!(page.q("[data-way-world=\"start\"] [data-level]").is_some(), "the panel of separate maps is there");
+    let end_world = page.q("[data-way-world=\"end\"]");
+    assert!(end_world.is_none(), "only the asked end opens");
+    page.q("[data-way-world=\"start\"] [data-way-world-map=\"undertell_00\"]").expect("the maps of the segment are clickable").click();
+    tick().await;
+    assert_eq!(page.text("[data-way-chosen=\"start\"]"), "undertell_00: click a tile");
+    assert!(page.q("[data-way-world=\"start\"]").is_none(), "the world map closes after a pick");
+    click_tile(&page, "start", 4, 5);
+    tick().await;
+    assert_eq!(location_search(), "?start=undertell_00:4,5");
 }
 
 #[wasm_bindgen_test]

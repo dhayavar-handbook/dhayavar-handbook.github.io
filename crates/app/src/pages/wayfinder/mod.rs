@@ -7,6 +7,7 @@ pub mod overview;
 pub mod picker;
 pub mod sidebar;
 pub mod state;
+pub mod world;
 
 use crate::data::use_way_data;
 use crate::pages::common::with_data;
@@ -21,6 +22,7 @@ use sidebar::Sidebar;
 use state::WayQuery;
 use std::collections::HashSet;
 use std::rc::Rc;
+use world::WorldPicker;
 
 #[component]
 pub fn WayfinderPage() -> impl IntoView {
@@ -86,6 +88,7 @@ fn Wayfinder(ds: Rc<Dataset>) -> impl IntoView {
             <section class="way-end" data-way-end=which>
                 <h2>{if which == "start" { "Start" } else { "End" }}</h2>
                 <MapSearch ds=ds.clone() which on_pick=Callback::new(pick_map)/>
+                <WorldPicker ds=ds.clone() which on_pick=Callback::new(pick_map)/>
                 <p data-way-chosen=which>{move || match (shown.get(), tile.get()) {
                     (Some(m), Some((x, y))) => format!("{m}, tile {x},{y}"),
                     (Some(m), None) => format!("{m}: click a tile"),
