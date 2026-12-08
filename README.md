@@ -1,6 +1,6 @@
 # Dhayavar Handbook
 
-Unofficial fan site for Andor's Trail: a Rust/WASM single-page app (Leptos, client-side rendered)
+[Dhayavar Handbook](https://dhayavar-handbook.github.io/) is an unofficial fan site for Andor's Trail: a Rust/WASM single-page app (Leptos, client-side rendered)
 backed by a build-time Rust data pipeline. Contact: t7vjbfsa@anonaddy.com
 
 Workspace layout: `crates/{model,data-build,game-logic,app}` and `xtask/`
