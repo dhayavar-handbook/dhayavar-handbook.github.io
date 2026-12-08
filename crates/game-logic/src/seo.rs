@@ -99,9 +99,9 @@ pub fn meta_for(route: &Route, ds: &Dataset) -> Option<Meta> {
     let people = || ds.actors.iter().filter(|a| a.is_person());
     Some(match route {
         Route::Home => Meta {
-            title: format!("{SITE_NAME} · Andor's Trail items, monsters, quests and maps"),
+            title: format!("{SITE_NAME} · Andor's Trail items, monsters, quests, maps and route finder"),
             description: clip(&format!(
-                "Unofficial fan handbook for Andor's Trail: {} items, {} monsters, quests, conditions and {} maps with drops, shops and locations.",
+                "Unofficial Andor's Trail handbook: {} items, {} monsters, quests, conditions and {} maps with drops and shops, plus a Wayfinder that plans the shortest walk between any two places.",
                 ds.items.len(),
                 ds.actors.iter().filter(|a| !a.is_person()).count(),
                 ds.maps.len()

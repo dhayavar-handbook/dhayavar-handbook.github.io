@@ -122,7 +122,7 @@ fn body_of(route: &Route, ds: &Dataset, images: &MapImages) -> Option<String> {
     };
     Some(match route {
         Route::Home => {
-            let mut s = format!("<h1>Andor's Trail handbook</h1><p>{} is an unofficial fan handbook for the game Andor's Trail: items, monsters, characters, quests, conditions and maps.</p>", esc(SITE_NAME));
+            let mut s = format!("<h1>Andor's Trail handbook</h1><p>{} is an unofficial fan handbook for the game Andor's Trail: items, monsters, characters, quests, conditions and maps, plus a Wayfinder that plans the shortest walk between any two places.</p>", esc(SITE_NAME));
             s.push_str(&list([
                 link(&Route::Items, &format!("Items ({})", ds.items.len())),
                 link(&Route::Monsters, "Monsters"),
