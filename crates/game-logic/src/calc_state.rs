@@ -88,9 +88,13 @@ impl CalcState {
 
     /// The state for a page address (`?b=<code>`, or a query without one).
     pub fn from_query(search: &str, ds: &Dataset) -> CalcState {
-        match decode_build(search, ds) {
+        // The router gives the query without its `?`; the codec only finds `b=` among other
+        // parameters (`fbclid`, `utm_*`) after one.
+        let search = if search.starts_with('?') { search.to_string() } else { format!("?{search}") };
+        match decode_build(&search, ds) {
             Ok(decoded) => {
                 let mut state = CalcState { payload: decoded.payload, notices: decoded.dropped.into_iter().map(Notice::Dropped).collect() };
+                state.clamp_to_sane_numbers();
                 state.reconcile_into_notices(ds);
                 state
             }
@@ -105,6 +109,7 @@ impl CalcState {
         let decoded = decode_build(text, ds)?;
         self.payload = decoded.payload;
         self.notices = decoded.dropped.into_iter().map(Notice::Dropped).collect();
+        self.clamp_to_sane_numbers();
         self.reconcile_into_notices(ds);
         Ok(())
     }
@@ -112,6 +117,22 @@ impl CalcState {
     /// The address query for this state.
     pub fn to_query(&self) -> String {
         encode_query(&self.payload)
+    }
+
+    /// A link can carry any number. Bring the ones the rest of the code adds up or loops over down to
+    /// `MAX_LEVEL`, so that nothing overflows or allocates without bound; `reconcile` then resets whatever
+    /// still does not fit the level, and says so.
+    fn clamp_to_sane_numbers(&mut self) {
+        let b = &mut self.payload.build;
+        b.level = b.level.clamp(1, MAX_LEVEL);
+        let c = &mut b.level_up_choices;
+        for v in [&mut c.health, &mut c.attack_chance, &mut c.attack_damage, &mut c.block_chance] {
+            *v = (*v).min(MAX_LEVEL);
+        }
+        for level in b.skill_levels.values_mut() {
+            *level = (*level).min(MAX_LEVEL);
+        }
+        b.fortitude_levels.truncate(MAX_LEVEL as usize);
     }
 
     fn reconcile_into_notices(&mut self, ds: &Dataset) {

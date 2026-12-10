@@ -381,3 +381,12 @@ async fn garbage_b_param_opens_empty_build_with_a_notice() {
     let level: web_sys::HtmlInputElement = page.q("[data-level]").unwrap().unchecked_into();
     assert_eq!(level.value(), "1");
 }
+
+#[wasm_bindgen_test]
+async fn a_shared_link_with_tracking_parameters_still_opens_the_build() {
+    let code = old_links()[1].trim_start_matches("?b=").to_string();
+    let page = open_ds(&format!("/calculator/?utm_source=x&b={code}&fbclid=abc"), old_dataset()).await;
+    let level: web_sys::HtmlInputElement = page.q("[data-level]").unwrap().unchecked_into();
+    assert_eq!(level.value(), "20");
+    assert!(page.q("[data-notices]").is_none(), "{}", page.text("[data-notices]"));
+}

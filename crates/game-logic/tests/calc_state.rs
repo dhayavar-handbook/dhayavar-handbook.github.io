@@ -392,3 +392,58 @@ mod import {
         assert_eq!(s, before);
     }
 }
+
+mod hostile_links {
+    use super::*;
+    use dhayavar_game_logic::codec::{BuildSpec, LevelUpChoices};
+
+    fn link(p: &Payload) -> String {
+        encode_build(p)
+    }
+
+    #[test]
+    fn a_share_link_with_other_query_parameters_still_opens() {
+        let ds = dataset();
+        let mut p = Payload::default();
+        p.build.level = 9;
+        let code = link(&p);
+        // The router hands the page its query without the leading `?`.
+        for search in [format!("b={code}"), format!("b={code}&fbclid=abc"), format!("utm_source=x&b={code}"), format!("?b={code}&fbclid=abc")] {
+            let s = CalcState::from_query(&search, &ds);
+            assert!(s.notices.is_empty(), "{search}: {:?}", s.notices);
+            assert_eq!(s.payload.build.level, 9, "{search}");
+        }
+    }
+
+    #[test]
+    fn absurd_numbers_in_a_link_are_clamped_not_a_crash() {
+        let ds = dataset();
+        let mut p = Payload::default();
+        p.opponent_id = Some("rat".into());
+        p.build = BuildSpec {
+            level: u32::MAX,
+            level_up_choices: LevelUpChoices { health: u32::MAX, attack_chance: 2, attack_damage: u32::MAX, block_chance: u32::MAX },
+            ..BuildSpec::default()
+        };
+        p.build.skill_levels.insert("fortitude".into(), u32::MAX);
+        p.build.skill_levels.insert("dodge".into(), u32::MAX);
+        p.build.fortitude_levels = vec![u32::MAX; 3];
+        let lib = Library::from_dataset(&ds);
+        for text in [format!("b={}", link(&p)), format!("?b={}", link(&p))] {
+            let s = CalcState::from_query(&text, &ds);
+            assert!(s.payload.build.level <= MAX_LEVEL);
+            assert!(s.level_up_points_left() <= MAX_LEVEL);
+            let _ = s.results(&lib, &ds).expect("results compute"); // no panic in the engine
+            let _ = s.skill_points_left(&ds);
+            let mut i = CalcState::new();
+            i.import(&text, &ds).unwrap();
+            assert_eq!(i.payload, s.payload);
+        }
+        // Same case at level 3, where the sum of the choices wraps around in a release build.
+        p.build.level = 3;
+        p.build.level_up_choices = LevelUpChoices { health: u32::MAX, attack_chance: 2, attack_damage: 0, block_chance: 0 };
+        let s = CalcState::from_query(&format!("b={}", link(&p)), &ds);
+        let _ = s.results(&lib, &ds).expect("results compute");
+        assert!(dhayavar_game_logic::build_rules::level_up_points_spent(&s.payload.build) <= 2);
+    }
+}
