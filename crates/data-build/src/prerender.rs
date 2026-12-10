@@ -58,7 +58,7 @@ pub fn all_routes(ds: &Dataset) -> Vec<Route> {
 pub fn file_path(route: &Route) -> String {
     match route {
         Route::Home => "index.html".into(),
-        other => format!("{}/index.html", other.path().trim_start_matches('/')),
+        other => format!("{}/index.html", other.path().trim_matches('/')),
     }
 }
 
@@ -122,7 +122,7 @@ fn body_of(route: &Route, ds: &Dataset, images: &MapImages) -> Option<String> {
     };
     Some(match route {
         Route::Home => {
-            let mut s = format!("<h1>Andor's Trail handbook</h1><p>{} is an unofficial fan handbook for the game Andor's Trail: items, monsters, characters, quests, conditions and maps, plus a Wayfinder that plans the shortest walk between any two places.</p>", esc(SITE_NAME));
+            let mut s = format!("<h1>Andor's Trail guide and database</h1><p>{} is an unofficial fan guide and reference for the game Andor's Trail: a database of every item, monster, character, quest, condition and map, plus a Wayfinder route planner that finds the shortest walk between any two places.</p>", esc(SITE_NAME));
             s.push_str(&list([
                 link(&Route::Items, &format!("Items ({})", ds.items.len())),
                 link(&Route::Monsters, "Monsters"),
@@ -149,7 +149,13 @@ fn body_of(route: &Route, ds: &Dataset, images: &MapImages) -> Option<String> {
             esc(FORUM_URL),
             esc(PLAY_STORE_URL)
         ),
-        Route::Wayfinder => "<h1>Wayfinder</h1><p>Pick a start tile and an end tile on any two maps of Andor's Trail and get the shortest walk between them, step by step, drawn on the world map and on each map along the way. If a step does not work for you, block it and the route is worked out again. This page needs JavaScript.</p>".to_string(),
+        Route::Wayfinder => format!(
+            "<h1>Wayfinder: Andor's Trail route planner</h1><p>The Wayfinder finds the shortest walk between any two places in Andor's Trail. Pick a start tile and an end tile on any two maps and it gives the route step by step, drawn on the world map and on each map along the way. This page needs JavaScript.</p><h2>How it works</h2><ul><li>Choose where you are and where you want to go, on the same map or on two different ones.</li><li>The route crosses from map to map through their exits, and takes the fewest diagonal steps among the shortest paths.</li><li>If a step does not work for you, for example a blocked passage, block it and the route is worked out again.</li></ul><h2>Plan around the handbook</h2><p>Look up the {maps}, the {npcs} who live at your destination, the {quests} that send you there, and the {monsters} you will meet on the way.</p>",
+            maps = link(&Route::Maps, "maps"),
+            npcs = link(&Route::Npcs, "characters"),
+            quests = link(&Route::Quests, "quests"),
+            monsters = link(&Route::Monsters, "monsters"),
+        ),
         Route::Calculator => return None,
         Route::Item(id) => {
             let i = ds.items.iter().find(|i| &i.id == id)?;
@@ -288,14 +294,17 @@ fn json_ld(route: &Route, meta: &Meta, canonical: &str, site_url: &str, ds: &Dat
                 .enumerate()
                 .map(|(i, (name, url))| json!({"@type": "ListItem", "position": i + 1, "name": name, "item": url}))
                 .collect();
-            json!({
-                "@context": "https://schema.org",
-                "@graph": [
-                    {"@type": "BreadcrumbList", "itemListElement": items},
-                    {"@type": "WebPage", "name": meta.title, "description": meta.description, "url": canonical,
-                     "isPartOf": {"@type": "WebSite", "name": SITE_NAME, "url": home}}
-                ]
-            })
+            let mut graph = vec![
+                json!({"@type": "BreadcrumbList", "itemListElement": items}),
+                json!({"@type": "WebPage", "name": meta.title, "description": meta.description, "url": canonical,
+                       "isPartOf": {"@type": "WebSite", "name": SITE_NAME, "url": home}}),
+            ];
+            if *route == Route::Wayfinder {
+                graph.push(json!({"@type": "WebApplication", "name": "Wayfinder", "url": canonical, "description": meta.description,
+                                  "applicationCategory": "GameApplication", "operatingSystem": "Any", "browserRequirements": "Requires JavaScript",
+                                  "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}));
+            }
+            json!({"@context": "https://schema.org", "@graph": graph})
         }
     };
     // `<` is escaped so no text can close the script element.

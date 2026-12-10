@@ -273,7 +273,7 @@ mod tests {
         assert!(m.iter().all(|m| m.kind == "monster"));
         assert_eq!((m[0].label.as_str(), m[1].label.as_str()), ("Wolf", "Wolf cub"));
         assert_eq!(m[0].icon.as_deref(), Some("monsters:1"));
-        assert_eq!(m[0].links, vec![("Wolf".to_string(), "/monsters/wolf".to_string())]);
+        assert_eq!(m[0].links, vec![("Wolf".to_string(), "/monsters/wolf/".to_string())]);
         // A marker is one icon, not the zone's area.
         assert_eq!((m[0].rect.2, m[0].rect.3), (32.0, 32.0));
         // Side by side around the zone's center (100 + 48, 200 + 48).

@@ -247,7 +247,7 @@ async fn home_tiles_show_counts() {
         "the calculator tile is hidden until it ships"
     );
     assert!(
-        page.q("[data-tile=\"items\"][href=\"/items\"]").is_some(),
+        page.q("[data-tile=\"items\"][href=\"/items/\"]").is_some(),
         "a tile links to its section"
     );
 }
@@ -255,9 +255,9 @@ async fn home_tiles_show_counts() {
 #[wasm_bindgen_test]
 async fn wayfinder_is_in_the_nav_and_home_tiles() {
     let page = open("/").await;
-    assert!(page.q("[data-tile=\"wayfinder\"][href=\"/wayfinder\"]").is_some(), "the home page has a Wayfinder tile");
+    assert!(page.q("[data-tile=\"wayfinder\"][href=\"/wayfinder/\"]").is_some(), "the home page has a Wayfinder tile");
     assert!(page.q("[data-tile=\"wayfinder\"] [data-tile-count]").is_none(), "the tile has no count");
-    assert!(page.q("nav [data-nav] a[href=\"/wayfinder\"]").is_some(), "the nav lists the Wayfinder");
+    assert!(page.q("nav [data-nav] a[href=\"/wayfinder/\"]").is_some(), "the nav lists the Wayfinder");
 }
 
 #[wasm_bindgen_test]
@@ -275,7 +275,7 @@ async fn home_search_lists_live_results_across_entity_types() {
     assert_eq!(hits.len(), 1, "{hits:?}");
     assert!(hits[0].contains("Wolf"));
     assert!(page
-        .q("[data-home-results] a[href=\"/monsters/wolf\"]")
+        .q("[data-home-results] a[href=\"/monsters/wolf/\"]")
         .is_some());
 }
 
@@ -333,7 +333,7 @@ async fn monster_drawer_lists_drops_with_percent() {
     let drops = page.text("[data-drawer] [data-drops]");
     assert!(drops.contains("Healing Potion") && drops.contains("25%"), "{drops}");
     assert!(drops.contains("Gold") && drops.contains("100%") && drops.contains("10-20"), "{drops}");
-    let found = page.q("[data-drawer] [data-found-in] a[href=\"/maps/fallhaven?focus=wolf\"]");
+    let found = page.q("[data-drawer] [data-found-in] a[href=\"/maps/fallhaven/?focus=wolf\"]");
     assert!(found.is_some(), "Found in links the map");
     let effects = page.text("[data-drawer] [data-effects]");
     assert!(effects.contains("When it hits you"), "{effects}");
@@ -363,7 +363,7 @@ async fn monsters_filter_by_type_and_by_map() {
 async fn categories_route_redirects_to_items() {
     let page = open("/categories").await;
     let path = window().location().pathname().unwrap();
-    assert_eq!(path, "/items");
+    assert_eq!(path, "/items/");
     assert!(page.q("[data-category-tabs]").is_some(), "the Items page shows");
 }
 

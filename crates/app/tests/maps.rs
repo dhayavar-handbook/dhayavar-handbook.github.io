@@ -308,7 +308,7 @@ async fn clicking_a_monster_lists_its_page_and_an_exit_leads_to_the_neighbour() 
     let page = open("/maps/fallhaven").await;
     page.q("[data-marker-kind=\"monster\"]").unwrap().click();
     tick().await;
-    assert!(page.q("[data-marker-card] a[href=\"/monsters/wolf\"]").is_some());
+    assert!(page.q("[data-marker-card] a[href=\"/monsters/wolf/\"]").is_some());
     page.q("[data-marker-kind=\"exit\"]").unwrap().click();
     tick().await;
     assert_eq!(page.hrefs("[data-marker-card] a"), ["/maps/undertell_00?focus=from_fallhaven"]);

@@ -31,7 +31,7 @@ pub fn canonical_url(site_url: &str, route: &Route) -> String {
     let site = site_url.trim_end_matches('/');
     match route {
         Route::Home => format!("{site}/"),
-        other => format!("{site}{}/", other.path()),
+        other => format!("{site}{}", other.path()),
     }
 }
 
@@ -79,7 +79,16 @@ fn is_shared(name: &str, shared: usize) -> bool {
 }
 
 fn list_meta(name: &str, description: String) -> Meta {
-    Meta { title: format!("{name} · {SITE_NAME}"), description: clip(&description), noindex: false }
+    let heading = match name {
+        "Items" => "Andor's Trail items database",
+        "Monsters" => "Andor's Trail monster guide",
+        "NPCs" => "Andor's Trail NPCs and characters",
+        "Conditions" => "Andor's Trail conditions guide",
+        "Quests" => "Andor's Trail quest guide",
+        "Maps" => "Andor's Trail maps and world map",
+        other => other,
+    };
+    Meta { title: format!("{heading} · {SITE_NAME}"), description: clip(&description), noindex: false }
 }
 
 /// A detail page. When another page of the same kind has the same name the
@@ -99,24 +108,28 @@ pub fn meta_for(route: &Route, ds: &Dataset) -> Option<Meta> {
     let people = || ds.actors.iter().filter(|a| a.is_person());
     Some(match route {
         Route::Home => Meta {
-            title: format!("{SITE_NAME} · Andor's Trail items, monsters, quests, maps and route finder"),
+            title: format!("{SITE_NAME} · Andor's Trail guide, database and maps"),
             description: clip(&format!(
-                "Unofficial Andor's Trail handbook: {} items, {} monsters, quests, conditions and {} maps with drops and shops, plus a Wayfinder that plans the shortest walk between any two places.",
+                "Unofficial Andor's Trail guide and database: {} items, {} monsters, quests, conditions and {} maps with drops and shops, plus a Wayfinder route planner.",
                 ds.items.len(),
                 ds.actors.iter().filter(|a| !a.is_person()).count(),
                 ds.maps.len()
             )),
             noindex: false,
         },
-        Route::Items => list_meta("Items", format!("Every item in Andor's Trail ({}): stats, effects, prices, who sells them and which monsters drop them.", ds.items.len())),
-        Route::Monsters => list_meta("Monsters", format!("Every monster in Andor's Trail ({}): hit points, damage, experience, drops and where they live.", ds.actors.iter().filter(|a| !a.is_person()).count())),
-        Route::Npcs => list_meta("NPCs", format!("Every character in Andor's Trail ({}): shops, quests they take part in and where to find them.", people().count())),
-        Route::Conditions => list_meta("Conditions", format!("Every status condition in Andor's Trail ({}): what it does and which items, monsters and skills apply or cure it.", ds.conditions.len())),
-        Route::Quests => list_meta("Quests", format!("The quests of Andor's Trail ({}): stages, requirements and rewards, shown as branching graphs.", ds.quests.iter().filter(|q| q.show_in_log).count())),
-        Route::Maps => list_meta("Maps", format!("The world map and all {} maps of Andor's Trail, with monsters, characters, exits and signs.", ds.maps.len())),
+        Route::Items => list_meta("Items", format!("Andor's Trail items database: all {} items with stats, effects, prices, who sells them and which monsters drop them.", ds.items.len())),
+        Route::Monsters => list_meta("Monsters", format!("Andor's Trail monster guide: all {} monsters with hit points, damage, experience, drops and where they live.", ds.actors.iter().filter(|a| !a.is_person()).count())),
+        Route::Npcs => list_meta("NPCs", format!("Andor's Trail NPC guide: all {} characters with shops, quests they take part in and where to find them.", people().count())),
+        Route::Conditions => list_meta("Conditions", format!("Andor's Trail conditions guide: all {} status conditions, what each does and which items, monsters and skills apply or cure it.", ds.conditions.len())),
+        Route::Quests => list_meta("Quests", format!("Andor's Trail quest guide: all {} quests with stages, requirements and rewards, shown as branching graphs.", ds.quests.iter().filter(|q| q.show_in_log).count())),
+        Route::Maps => list_meta("Maps", format!("Andor's Trail maps: the world map and all {} maps, with monsters, characters, exits and signs.", ds.maps.len())),
         Route::Credits => list_meta("Credits", "Credits and attribution for the Andor's Trail game, its art and the data this unofficial fan site is built from.".into()),
         Route::Calculator => list_meta("Calculator", "Build calculator for Andor's Trail.".into()),
-        Route::Wayfinder => list_meta("Wayfinder", "Find the shortest walk between any two tiles of Andor's Trail, across maps, with a step list and maps of each leg. Block a step that does not work for you and it is worked out again.".into()),
+        Route::Wayfinder => Meta {
+            title: format!("Wayfinder: Andor's Trail route planner · {SITE_NAME}"),
+            description: clip("Andor's Trail route planner: pick any two tiles and get the shortest walk between them across maps, step by step, with a map of each leg. Block a step and it reroutes."),
+            noindex: false,
+        },
         Route::Item(id) => {
             let i = ds.items.iter().find(|i| &i.id == id)?;
             let category = ds.categories.iter().find(|c| c.id == i.category).map_or("item", |c| c.name.as_str());

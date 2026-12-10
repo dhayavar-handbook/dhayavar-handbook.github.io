@@ -181,7 +181,7 @@ async fn footer_shows_unofficial_fan_site_notice_on_every_page() {
         assert!(footer.contains("unofficial fan site"), "{path}: {footer}");
         assert!(footer.contains("andor's trail"), "{path}: {footer}");
         assert!(footer.contains("not affiliated"), "{path}: {footer}");
-        let credits = page.q("footer a[href=\"/credits\"]");
+        let credits = page.q("footer a[href=\"/credits/\"]");
         assert!(credits.is_some(), "{path}: footer has no link to /credits");
     }
 }
@@ -342,7 +342,7 @@ async fn palette_opens_on_ctrl_k_and_navigates_on_enter() {
 
     key_event(input.as_ref(), "Enter", false);
     tick().await;
-    assert_eq!(window().location().pathname().unwrap(), "/items/iron_sword");
+    assert_eq!(window().location().pathname().unwrap(), "/items/iron_sword/");
     assert!(
         page.q("[data-palette]").is_none(),
         "palette closes after navigating"
@@ -408,10 +408,10 @@ async fn clicking_an_internal_link_navigates_without_reloading() {
     let page = open("/", Storage::Acked).await;
     let marker = "still-the-same-page";
     js_sys::Reflect::set(&window(), &"__marker".into(), &marker.into()).unwrap();
-    page.q("footer a[href=\"/credits\"]").unwrap().click();
+    page.q("footer a[href=\"/credits/\"]").unwrap().click();
     tick().await;
     tick().await;
-    assert_eq!(window().location().pathname().unwrap(), "/credits");
+    assert_eq!(window().location().pathname().unwrap(), "/credits/");
     assert!(page.text("main h1").to_lowercase().contains("credits"));
     let kept = js_sys::Reflect::get(&window(), &"__marker".into()).unwrap();
     assert_eq!(

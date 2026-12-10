@@ -192,7 +192,7 @@ async fn row_click_opens_drawer_and_sets_hash() {
     row.click();
     settle().await;
 
-    assert_eq!(pathname(), format!("/items/r{id}"));
+    assert_eq!(pathname(), format!("/items/r{id}/"));
     let drawer = t.try_q("[data-drawer]").expect("drawer opens");
     assert!(drawer
         .text_content()
@@ -214,7 +214,7 @@ async fn row_click_opens_drawer_and_sets_hash() {
     // Closing goes back to the list URL.
     t.q("[data-detail-close]").click();
     settle().await;
-    assert_eq!(pathname(), "/items");
+    assert_eq!(pathname(), "/items/");
     assert!(t.try_q("[data-drawer]").is_none());
 }
 
@@ -291,7 +291,7 @@ async fn open_full_page_hides_list() {
     // Back to the list: it is as it was left.
     t.q("[data-detail-close]").click();
     settle().await;
-    assert_eq!(pathname(), "/items");
+    assert_eq!(pathname(), "/items/");
     assert!(visible(&t.q("[data-list]")));
     assert_eq!(
         t.scroller().scroll_top(),
@@ -330,7 +330,7 @@ async fn unknown_id_shows_not_found() {
     // It leads back to the list.
     t.q("[data-detail-close]").click();
     settle().await;
-    assert_eq!(pathname(), "/items");
+    assert_eq!(pathname(), "/items/");
     assert!(visible(&t.q("[data-list]")));
 }
 
@@ -368,7 +368,7 @@ async fn escape_closes_the_drawer() {
         )
         .unwrap();
     settle().await;
-    assert_eq!(pathname(), "/items");
+    assert_eq!(pathname(), "/items/");
     assert!(t.try_q("[data-drawer]").is_none());
 }
 

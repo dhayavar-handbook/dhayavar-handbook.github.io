@@ -112,7 +112,7 @@ fn every_page_has_one_h1_and_real_links() {
     let built = fixture();
     for (r, p) in pages(&built) {
         assert_eq!(p.html.matches("<h1>").count(), 1, "{r:?}");
-        assert!(p.html.contains("<div id=\"prerender\">") && p.html.contains("<a href=\"/items\">"), "{r:?}");
+        assert!(p.html.contains("<div id=\"prerender\">") && p.html.contains("<a href=\"/items/\">"), "{r:?}");
     }
 }
 
@@ -121,9 +121,11 @@ fn prerender_writes_a_wayfinder_page_in_the_sitemap() {
     let built = fixture();
     let (_, page) = pages(&built).into_iter().find(|(r, _)| *r == Route::Wayfinder).expect("a Wayfinder page");
     assert_eq!(page.path, "wayfinder/index.html");
-    assert!(page.html.contains("<h1>Wayfinder</h1>"), "{}", page.html);
+    assert!(page.html.contains("<h1>Wayfinder: Andor's Trail route planner</h1>"), "{}", page.html);
+    assert!(page.html.contains("<title>Wayfinder: Andor&#39;s Trail route planner"), "{}", page.html);
+    assert!(page.html.contains("\"WebApplication\"") && page.html.contains("href=\"/quests/\""), "structured data and internal links");
     assert!(page.html.contains("<link rel=\"canonical\" href=\"https://handbook.example/wayfinder/\">"));
-    assert!(page.html.contains("<a href=\"/wayfinder\">Wayfinder</a>"), "the frame's nav links to it");
+    assert!(page.html.contains("<a href=\"/wayfinder/\">Wayfinder</a>"), "the frame's nav links to it");
 }
 
 #[test]

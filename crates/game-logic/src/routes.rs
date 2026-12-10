@@ -40,25 +40,26 @@ pub const NAV: [(&str, Route); 7] = [
 ];
 
 impl Route {
-    /// The canonical absolute path, starting with `/`.
+    /// The canonical absolute path, starting with `/` and ending with `/`
+    /// (the form the sitemap and canonical tags use, so links need no redirect).
     pub fn path(&self) -> String {
         match self {
             Route::Home => "/".into(),
-            Route::Items => "/items".into(),
-            Route::Item(id) => format!("/items/{id}"),
-            Route::Monsters => "/monsters".into(),
-            Route::Monster(id) => format!("/monsters/{id}"),
-            Route::Npcs => "/npcs".into(),
-            Route::Npc(id) => format!("/npcs/{id}"),
-            Route::Conditions => "/conditions".into(),
-            Route::Condition(id) => format!("/conditions/{id}"),
-            Route::Quests => "/quests".into(),
-            Route::Quest(id) => format!("/quests/{id}"),
-            Route::Maps => "/maps".into(),
-            Route::Map(id) => format!("/maps/{id}"),
-            Route::Calculator => "/calculator".into(),
-            Route::Wayfinder => "/wayfinder".into(),
-            Route::Credits => "/credits".into(),
+            Route::Items => "/items/".into(),
+            Route::Item(id) => format!("/items/{id}/"),
+            Route::Monsters => "/monsters/".into(),
+            Route::Monster(id) => format!("/monsters/{id}/"),
+            Route::Npcs => "/npcs/".into(),
+            Route::Npc(id) => format!("/npcs/{id}/"),
+            Route::Conditions => "/conditions/".into(),
+            Route::Condition(id) => format!("/conditions/{id}/"),
+            Route::Quests => "/quests/".into(),
+            Route::Quest(id) => format!("/quests/{id}/"),
+            Route::Maps => "/maps/".into(),
+            Route::Map(id) => format!("/maps/{id}/"),
+            Route::Calculator => "/calculator/".into(),
+            Route::Wayfinder => "/wayfinder/".into(),
+            Route::Credits => "/credits/".into(),
         }
     }
 
@@ -205,10 +206,10 @@ mod tests {
     #[test]
     fn paths_are_the_documented_urls() {
         assert_eq!(Route::Home.path(), "/");
-        assert_eq!(Route::Items.path(), "/items");
-        assert_eq!(Route::Monster("wolf".into()).path(), "/monsters/wolf");
-        assert_eq!(Route::Npc("leta".into()).path(), "/npcs/leta");
-        assert_eq!(Route::Credits.path(), "/credits");
+        assert_eq!(Route::Items.path(), "/items/");
+        assert_eq!(Route::Monster("wolf".into()).path(), "/monsters/wolf/");
+        assert_eq!(Route::Npc("leta".into()).path(), "/npcs/leta/");
+        assert_eq!(Route::Credits.path(), "/credits/");
     }
 
     #[test]

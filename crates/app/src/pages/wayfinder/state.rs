@@ -96,8 +96,8 @@ impl WayQuery {
     /// The address of the Wayfinder page with this state.
     pub fn href(&self) -> String {
         match self.to_search() {
-            s if s.is_empty() => "/wayfinder".to_string(),
-            s => format!("/wayfinder?{s}"),
+            s if s.is_empty() => "/wayfinder/".to_string(),
+            s => format!("/wayfinder/?{s}"),
         }
     }
 }
@@ -116,7 +116,7 @@ mod tests {
         assert_eq!(q.to_search(), "start=fallhaven:3,4&end=undertell_00:10,0&blocked=2,9");
         let (back, notes) = WayQuery::from_search(&format!("?{}", q.to_search()));
         assert_eq!((back, notes), (q, vec![]));
-        assert_eq!(WayQuery::default().href(), "/wayfinder");
+        assert_eq!(WayQuery::default().href(), "/wayfinder/");
     }
 
     #[test]

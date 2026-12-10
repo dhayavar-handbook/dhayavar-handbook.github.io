@@ -219,7 +219,7 @@ async fn npc_shop_table_has_price_and_sell_headers() {
 async fn npc_hostile_badge_links_to_monster() {
     let page = open("/npcs/innkeeper").await;
     assert!(page.text("[data-hostile]").to_lowercase().contains("can turn hostile"));
-    assert!(page.q("[data-hostile] a[href=\"/monsters/wolf\"]").is_some());
+    assert!(page.q("[data-hostile] a[href=\"/monsters/wolf/\"]").is_some());
     let calm = open("/npcs/hermit").await;
     assert!(calm.q("[data-hostile]").is_none());
 }
@@ -229,7 +229,7 @@ async fn npc_gives_items_together_with_the_quest() {
     let page = open("/npcs/innkeeper").await;
     let gives = page.text("[data-gives]");
     assert!(gives.contains("Iron Sword") && gives.contains("Lost Ring"), "{gives}");
-    assert!(page.q("[data-locations] a[href=\"/maps/fallhaven?focus=innkeeper\"]").is_some());
+    assert!(page.q("[data-locations] a[href=\"/maps/fallhaven/?focus=innkeeper\"]").is_some());
 }
 
 // ---- Conditions ----
@@ -242,7 +242,7 @@ async fn conditions_list_shows_one_effect_sentence_and_detail_lists_appliers() {
     tick().await;
     let applied = page.text("[data-drawer] [data-applied-by]");
     assert!(applied.contains("Wolf") && applied.contains("25%") && applied.contains("5 rounds"), "{applied}");
-    assert!(page.q("[data-drawer] [data-applied-by] a[href=\"/monsters/wolf\"]").is_some());
+    assert!(page.q("[data-drawer] [data-applied-by] a[href=\"/monsters/wolf/\"]").is_some());
     let cured = page.text("[data-drawer] [data-cured-by]");
     assert!(cured.contains("Iron Sword"), "{cured}");
 }
