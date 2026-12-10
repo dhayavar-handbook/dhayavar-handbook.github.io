@@ -3,7 +3,7 @@
 
 use dhayavar_app::spoiler::ACK_KEY;
 use dhayavar_app::{data, App};
-use dhayavar_model::{Actor, ActorEffects, Dataset, Effect, EffectSet, Item, ItemCategory, StatChanges};
+use dhayavar_model::{Actor, ActorEffects, ActorIdx, Dataset, Effect, EffectSet, Item, ItemCategory, SkillGrant, StatChanges};
 use leptos::mount::mount_to;
 use leptos::prelude::*;
 use leptos::task::tick;
@@ -71,7 +71,8 @@ fn test_dataset() -> Dataset {
     let mut ds = Dataset { version: "9.9.9".into(), ..Default::default() };
     ds.categories = vec![ItemCategory { id: "sword".into(), name: "Sword".into(), inventory_slot: Some("weapon".into()), size: "std".into(), action_type: String::new() }];
     ds.items = vec![weapon("sword_a", (2, 4)), weapon("sword_b", (8, 10))];
-    ds.actors = vec![actor("rat", "Rat", 20, 50, 0), actor("wall", "Wall", 500, 50, 50)];
+    ds.actors = vec![actor("rat", "Rat", 20, 50, 0), actor("wall", "Wall", 500, 50, 50), actor("unzel", "Unzel", 0, 0, 0)];
+    ds.skill_grants = vec![SkillGrant { id: "g1".into(), skill: "dodge".into(), givers: vec![ActorIdx(2)] }];
     ds
 }
 
@@ -105,6 +106,19 @@ async fn open_ds(path: &str, ds: Dataset) -> Page {
         tick().await;
     }
     Page { host, mount: Some(Box::new(mount)) }
+}
+
+async fn set_number(page: &Page, selector: &str, value: &str) {
+    let input: web_sys::HtmlInputElement = page.q(selector).unwrap_or_else(|| panic!("no element {selector}")).unchecked_into();
+    input.set_value(value);
+    input.dispatch_event(&web_sys::Event::new("change").unwrap()).unwrap();
+    for _ in 0..2 {
+        tick().await;
+    }
+}
+
+fn disabled(page: &Page, selector: &str) -> bool {
+    page.q(selector).unwrap_or_else(|| panic!("no element {selector}")).has_attribute("disabled")
 }
 
 async fn pick_rat(page: &Page) {
@@ -193,4 +207,69 @@ async fn optimizer_tab_is_a_placeholder() {
     assert!(page.q("[data-results-card]").is_none());
     page.click("[data-tab=build]").await;
     assert!(page.q("[data-results-card]").is_some());
+}
+
+#[wasm_bindgen_test]
+async fn ticking_a_grant_raises_the_skill_without_spending_a_point() {
+    let page = open("/calculator/").await;
+    assert_eq!(page.text("[data-points-left=skill]"), "0");
+    assert_eq!(page.text("[data-skill=dodge] [data-skill-level]"), "0");
+    assert!(page.text("[data-skill=dodge] .calc-grant").contains("Unzel"), "the giver is named");
+    page.click("[data-grant=g1]").await;
+    assert_eq!(page.text("[data-skill=dodge] [data-skill-level]"), "1");
+    assert_eq!(page.text("[data-points-left=skill]"), "0");
+    page.click("[data-grant=g1]").await;
+    assert_eq!(page.text("[data-skill=dodge] [data-skill-level]"), "0");
+}
+
+#[wasm_bindgen_test]
+async fn skill_plus_is_disabled_with_a_reason_when_requirement_unmet() {
+    let page = open("/calculator/").await;
+    set_number(&page, "[data-level]", "30").await;
+    assert!(disabled(&page, "[data-skill=cleave] [data-skill-plus]"));
+    let title = page.q("[data-skill=cleave] [data-skill-plus]").unwrap().get_attribute("title").unwrap();
+    assert!(title.contains("Requires Weapon Accuracy level 1"), "{title}");
+    assert!(!disabled(&page, "[data-skill=dodge] [data-skill-plus]"));
+}
+
+#[wasm_bindgen_test]
+async fn plus_is_disabled_when_no_skill_point_is_left() {
+    let page = open("/calculator/").await;
+    assert!(disabled(&page, "[data-skill=dodge] [data-skill-plus]"), "level 1 has no points");
+    assert_eq!(page.q("[data-skill=dodge] [data-skill-plus]").unwrap().get_attribute("title").as_deref(), Some("No skill point left"));
+    set_number(&page, "[data-level]", "4").await;
+    assert_eq!(page.text("[data-points-left=skill]"), "1");
+    page.click("[data-skill=dodge] [data-skill-plus]").await;
+    assert_eq!(page.text("[data-skill=dodge] [data-skill-level]"), "1");
+    assert_eq!(page.text("[data-points-left=skill]"), "0");
+    assert!(disabled(&page, "[data-skill=dodge] [data-skill-plus]"));
+}
+
+#[wasm_bindgen_test]
+async fn level_up_points_left_counts_down_and_results_show_while_some_are_unspent() {
+    let page = open("/calculator/").await;
+    set_number(&page, "[data-level]", "5").await;
+    assert_eq!(page.text("[data-points-left=level-up]"), "4");
+    page.click("[data-levelup=health] [data-levelup-plus]").await;
+    assert_eq!(page.text("[data-points-left=level-up]"), "3");
+    assert_eq!(page.text("[data-levelup=health] [data-levelup-value]"), "1");
+    pick_rat(&page).await;
+    assert!(page.q("[data-result=damage-per-turn]").is_some(), "results show with points unspent");
+    assert!(page.text("[data-player-stats]").contains("Max HP: 30"), "{}", page.text("[data-player-stats]"));
+    for _ in 0..3 {
+        page.click("[data-levelup=health] [data-levelup-plus]").await;
+    }
+    assert!(disabled(&page, "[data-levelup=attack-chance] [data-levelup-plus]"), "none left");
+}
+
+#[wasm_bindgen_test]
+async fn lowering_level_resets_fortitude_and_shows_a_notice() {
+    let page = open("/calculator/").await;
+    set_number(&page, "[data-level]", "5").await;
+    page.click("[data-skill=fortitude] [data-skill-plus]").await;
+    assert_eq!(page.text("[data-skill=fortitude] [data-skill-level]"), "1");
+    assert!(page.q("[data-fortitude-point=\"0\"]").is_some());
+    set_number(&page, "[data-level]", "4").await;
+    assert_eq!(page.text("[data-skill=fortitude] [data-skill-level]"), "0");
+    assert!(page.text("[data-notices]").contains("fortitude point was removed"), "{}", page.text("[data-notices]"));
 }

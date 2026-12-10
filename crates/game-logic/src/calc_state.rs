@@ -185,6 +185,21 @@ impl CalcState {
         Ok(())
     }
 
+    /// Sets the character level at which fortitude point `index` (0-based) was taken, kept between what the point allows and the character level.
+    /// Later points are moved up if they would come before it (`reconcile`).
+    pub fn set_fortitude_point_level(&mut self, index: usize, at_level: u32, ds: &Dataset) {
+        if index >= self.payload.build.fortitude_levels.len() {
+            return;
+        }
+        let min = fortitude_min_level(index as u32 + 1);
+        let max = self.payload.build.level.max(min);
+        self.notices.clear();
+        self.payload.build.fortitude_levels[index] = at_level.clamp(min, max);
+        self.reconcile_into_notices(ds);
+        // Moving a point is the user's own edit; only report resets that removed something.
+        self.notices.retain(|n| !matches!(n, Notice::Reset(Reset::FortitudeLevels)));
+    }
+
     /// The quest rewards that raise `skill`, in the data's order.
     pub fn grants_for(&self, skill: &str, ds: &Dataset) -> Vec<GrantChoice> {
         ds.skill_grants

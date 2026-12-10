@@ -609,6 +609,17 @@ kbd {
 .calc-horde input[type="number"] { width: 4em; }
 .calc-difficulty { font-weight: bold; font-size: 1.1em; }
 .calc-stats { list-style: none; margin: 0; padding: 0; }
+ul.calc-rows { list-style: none; margin: 0 0 8px; padding: 0; }
+.calc-rows li { padding: 3px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.calc-row-label { min-width: 15em; }
+.calc-rows button { font: inherit; width: 2em; border: var(--border) solid var(--ink); background: var(--paper); cursor: pointer; }
+.calc-rows button:disabled { opacity: 0.4; cursor: not-allowed; }
+.calc-count { min-width: 2em; text-align: center; font-weight: bold; }
+.calc-grant { flex-basis: 100%; margin-left: 1.5em; color: var(--ink-soft); }
+.calc-fortitude { flex-basis: 100%; list-style: none; margin: 0 0 0 1.5em; padding: 0; }
+.calc-fortitude input { width: 4em; }
+.calc-notices { background: var(--paper-2); border: var(--border) solid var(--ink); padding: 8px 8px 8px 28px; margin: 0 0 14px; }
+.calc-skills h3 { margin: 12px 0 4px; font-size: 0.95em; text-transform: uppercase; }
 @media (max-width: 700px) {
   .calc { grid-template-columns: 1fr; }
   .calc-results { position: static; max-height: none; }

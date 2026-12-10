@@ -5,8 +5,11 @@
 
 pub mod build_tab;
 pub mod equipment;
+pub mod level;
+pub mod notices;
 pub mod opponent;
 pub mod results;
+pub mod skills;
 
 use crate::pages::common::with_data;
 use crate::router::use_router;
@@ -15,6 +18,7 @@ use dhayavar_game_logic::calc_state::CalcState;
 use dhayavar_game_logic::combat::adapter::Library;
 use dhayavar_model::Dataset;
 use leptos::prelude::*;
+use notices::Notices;
 use results::ResultsCard;
 use std::rc::Rc;
 
@@ -62,6 +66,7 @@ fn Calculator(ds: Rc<Dataset>) -> impl IntoView {
             {tab_button(Tab::Build, "build", "Build")}
             {tab_button(Tab::Optimizer, "optimizer", "Optimizer")}
         </div>
+        <Notices state/>
         {move || match tab.get() {
             Tab::Build => view! {
                 <div class="calc">

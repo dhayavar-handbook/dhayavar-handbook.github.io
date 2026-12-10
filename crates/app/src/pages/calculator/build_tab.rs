@@ -1,7 +1,9 @@
 //! The Build tab's cards, left of the Results card.
 
 use super::equipment::EquipmentCard;
+use super::level::LevelCard;
 use super::opponent::OpponentCard;
+use super::skills::SkillsCard;
 use dhayavar_game_logic::calc_state::CalcState;
 use dhayavar_game_logic::combat::adapter::Library;
 use dhayavar_model::Dataset;
@@ -10,10 +12,11 @@ use std::rc::Rc;
 
 #[component]
 pub fn BuildTab(state: RwSignal<CalcState>, ds: Rc<Dataset>, lib: Rc<Library>) -> impl IntoView {
-    let _ = lib;
     view! {
         <div class="calc-build">
+            <LevelCard state ds=ds.clone()/>
             <EquipmentCard state ds=ds.clone()/>
+            <SkillsCard state ds=ds.clone() lib/>
             <OpponentCard state ds/>
         </div>
     }

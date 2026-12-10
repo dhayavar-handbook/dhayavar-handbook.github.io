@@ -311,3 +311,21 @@ fn to_query_round_trips_through_from_query() {
     assert!(back.notices.is_empty(), "{:?}", back.notices);
     assert_eq!(back.payload, s.payload);
 }
+
+#[test]
+fn fortitude_point_levels_are_clamped_to_what_they_allow() {
+    let ds = dataset();
+    let mut s = state_at(40, &ds);
+    s.set_skill_level("fortitude", 2, &ds, &SkillStats { max_hp: None, block_chance: None }).unwrap();
+    assert_eq!(s.payload.build.fortitude_levels, vec![5, 20]);
+    s.set_fortitude_point_level(0, 12, &ds);
+    assert_eq!(s.payload.build.fortitude_levels, vec![12, 20]);
+    s.set_fortitude_point_level(0, 2, &ds);
+    assert_eq!(s.payload.build.fortitude_levels[0], 5, "the first point needs level 5");
+    s.set_fortitude_point_level(1, 99, &ds);
+    assert_eq!(s.payload.build.fortitude_levels[1], 40, "never above the character level");
+    s.set_fortitude_point_level(0, 30, &ds);
+    assert_eq!(s.payload.build.fortitude_levels, vec![30, 40]);
+    s.set_fortitude_point_level(5, 10, &ds); // no such point: nothing happens
+    assert_eq!(s.payload.build.fortitude_levels.len(), 2);
+}
