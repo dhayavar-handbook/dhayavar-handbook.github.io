@@ -25,15 +25,14 @@ const LEVELUP_EFFECT_BLOCK_CHANCE: f64 = 3.0;
 
 const PER_SKILLPOINT_INCREASE_FORTITUDE_HEALTH: f64 = 1.0;
 
-// levelModel.js:55-82 (applyLevelUpChoices). Panics like the JS throws if
-// the choices don't sum to `level - 1` — this is a caller-input-validation
-// error, not a recoverable combat-math case, so an unwrap-style panic at
-// the WASM boundary (surfaced as a JS exception) mirrors the JS behavior.
+// levelModel.js:55-82 (applyLevelUpChoices). Unlike the JS, points may stay
+// unspent (they add nothing); more than `level - 1` is a caller error and panics (an input-validation
+// error, not a recoverable combat-math case).
 pub fn apply_level_up_choices(level: u32, level_up_choices: &LevelUpChoices, fortitude_levels: &[u32]) -> PlayerStats {
     let num_choices = (level as f64) - 1.0;
     let chosen = level_up_choices.health + level_up_choices.attack_chance + level_up_choices.attack_damage + level_up_choices.block_chance;
-    if chosen != num_choices {
-        panic!("levelUpChoices must sum to {} (level {} - 1), got {}", num_choices, level, chosen);
+    if chosen > num_choices {
+        panic!("levelUpChoices must sum to at most {} (level {} - 1), got {}", num_choices, level, chosen);
     }
 
     let mut stats = PlayerStats {

@@ -74,3 +74,28 @@ fn summary_matches_the_old_engine_on_every_case() {
         same("hp gain/kill", n, s.hp_gain_per_kill, &c.x.hp_gain_per_kill);
     }
 }
+
+mod level_up_points {
+    use dhayavar_game_logic::combat::level_model::apply_level_up_choices;
+    use dhayavar_game_logic::combat::model::LevelUpChoices;
+
+    fn choices(health: f64) -> LevelUpChoices {
+        LevelUpChoices { health, ..Default::default() }
+    }
+
+    #[test]
+    fn under_spent_level_up_choices_add_nothing() {
+        // Level 5 gives 4 points; one spent on health, three left unspent.
+        let under = apply_level_up_choices(5, &choices(1.0), &[]);
+        assert_eq!(under.max_hp, 30.0);
+        let none = apply_level_up_choices(5, &choices(0.0), &[]);
+        assert_eq!(none.max_hp, 25.0);
+        assert_eq!(under.attack_chance, none.attack_chance);
+    }
+
+    #[test]
+    #[should_panic(expected = "levelUpChoices")]
+    fn over_spent_level_up_choices_panic() {
+        apply_level_up_choices(2, &choices(2.0), &[]);
+    }
+}
