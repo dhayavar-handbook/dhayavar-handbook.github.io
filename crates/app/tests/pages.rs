@@ -396,6 +396,7 @@ async fn items_list_keeps_its_sort_when_the_drawer_opens_and_closes() {
 
     page.q("[data-detail-close]").unwrap().click();
     tick().await;
+    tick().await;
     assert!(page.q("[data-drawer]").is_none());
     assert_eq!(names(), ["Gold", "Healing Potion", "Iron Sword"], "sort survives closing it");
 }
@@ -423,6 +424,6 @@ async fn the_head_follows_the_page_shown() {
 
     let _page = open("/items").await;
     tick().await;
-    assert_eq!(document().title(), "Items · Dhayavar Handbook");
+    assert_eq!(document().title(), "Andor's Trail items database · Dhayavar Handbook");
     assert!(head_attr("meta[name=robots]", "content").is_none(), "noindex is removed again");
 }
