@@ -581,3 +581,35 @@ kbd {
 .way-route-view { display: grid; grid-template-columns: minmax(240px, 1fr) 3fr; gap: 16px; align-items: start; }
 .way-maps .viewport { height: 60vh; }
 .way-route { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+
+/* ---- calculator ---- */
+.calc-tabs { display: flex; gap: 4px; margin-bottom: 14px; }
+.calc-tabs button {
+  font: inherit; padding: 4px 14px; background: var(--white);
+  border: var(--border) solid var(--ink); cursor: pointer;
+}
+.calc-tabs button[aria-pressed="true"] { background: var(--accent); box-shadow: var(--shadow); }
+.calc { display: grid; grid-template-columns: minmax(0, 3fr) minmax(260px, 2fr); gap: 16px; align-items: start; }
+.calc-build { display: grid; gap: 16px; }
+.card { background: var(--white); border: var(--border) solid var(--ink); box-shadow: var(--shadow); padding: 10px 14px; }
+.card h2 { margin: 0 0 8px; font-size: 1.05em; text-transform: uppercase; }
+.calc-results { position: sticky; top: 70px; max-height: calc(100vh - 90px); overflow: auto; }
+.calc-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.calc-slot {
+  font: inherit; display: grid; grid-template-columns: 32px 1fr; grid-template-rows: auto auto; column-gap: 8px; text-align: left;
+  padding: 4px 6px; background: var(--paper); border: var(--border) solid var(--ink); cursor: pointer; min-height: 52px;
+}
+.calc-slot:hover, .calc-slot[aria-expanded="true"] { background: var(--accent); }
+.calc-slot-label { grid-column: 1 / -1; font-size: 0.8em; color: var(--ink-soft); text-transform: uppercase; }
+.calc-slot-item { align-self: center; overflow-wrap: anywhere; }
+.calc-picker { margin-top: 10px; border: var(--border) solid var(--ink); padding: 8px; max-height: 50vh; overflow: auto; }
+.calc-picker ul, .calc-results-list { list-style: none; margin: 4px 0; padding: 0; }
+.calc-picker li { padding: 2px 0; }
+.calc-horde { display: block; margin-top: 8px; }
+.calc-horde input[type="number"] { width: 4em; }
+.calc-difficulty { font-weight: bold; font-size: 1.1em; }
+.calc-stats { list-style: none; margin: 0; padding: 0; }
+@media (max-width: 700px) {
+  .calc { grid-template-columns: 1fr; }
+  .calc-results { position: static; max-height: none; }
+}

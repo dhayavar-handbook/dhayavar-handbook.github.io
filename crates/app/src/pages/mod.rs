@@ -1,6 +1,7 @@
 //! Pages. Only Credits and the not-found page are real so far; the other
 //! routes show a placeholder until their tasks build them.
 
+pub mod calculator;
 pub mod common;
 pub mod conditions;
 pub mod credits;
@@ -34,6 +35,7 @@ pub fn Pages() -> impl IntoView {
         Some(Route::Conditions) => conditions::ConditionsPage().into_any(),
         Some(Route::Quests) => quests::QuestsPage().into_any(),
         Some(Route::Maps) => maps::MapsPage().into_any(),
+        Some(Route::Calculator) => calculator::CalculatorPage().into_any(),
         Some(Route::Wayfinder) => wayfinder::WayfinderPage().into_any(),
         Some(route) => view! { <Placeholder route/> }.into_any(),
         None => view! { <NotFound/> }.into_any(),

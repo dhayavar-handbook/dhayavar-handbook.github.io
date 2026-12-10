@@ -37,6 +37,15 @@ impl Router {
         self.query.get()
     }
 
+    /// Shows `target` in place of the current history entry (no new entry, no scroll reset).
+    pub fn replace(&self, target: &str) {
+        if let Ok(history) = window().history() {
+            let _ = history.replace_state_with_url(&JsValue::NULL, "", Some(target));
+        }
+        self.path.set(path_of(target).to_string());
+        self.query.set(query_of(target).to_string());
+    }
+
     /// Shows `target` (a path, possibly with query or fragment) and adds a
     /// history entry.
     pub fn navigate(&self, target: &str) {
