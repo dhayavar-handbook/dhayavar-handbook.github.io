@@ -3,6 +3,7 @@
 //! Everything here is pure and wasm32-compatible (no file or thread access).
 
 pub mod build_rules;
+pub mod calc_state;
 pub mod codec;
 pub mod combat;
 pub mod cost;
