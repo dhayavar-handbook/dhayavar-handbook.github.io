@@ -1,5 +1,6 @@
 //! The Build tab's cards, left of the Results card.
 
+use super::conditions::ConditionsCard;
 use super::equipment::EquipmentCard;
 use super::level::LevelCard;
 use super::opponent::OpponentCard;
@@ -17,6 +18,7 @@ pub fn BuildTab(state: RwSignal<CalcState>, ds: Rc<Dataset>, lib: Rc<Library>) -
             <LevelCard state ds=ds.clone()/>
             <EquipmentCard state ds=ds.clone()/>
             <SkillsCard state ds=ds.clone() lib/>
+            <ConditionsCard state ds=ds.clone()/>
             <OpponentCard state ds/>
         </div>
     }

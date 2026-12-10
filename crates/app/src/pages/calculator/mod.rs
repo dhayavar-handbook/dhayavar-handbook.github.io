@@ -4,6 +4,7 @@
 //! does not fill the browser history.
 
 pub mod build_tab;
+pub mod conditions;
 pub mod equipment;
 pub mod level;
 pub mod notices;

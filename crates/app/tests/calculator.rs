@@ -3,7 +3,7 @@
 
 use dhayavar_app::spoiler::ACK_KEY;
 use dhayavar_app::{data, App};
-use dhayavar_model::{Actor, ActorEffects, ActorIdx, Dataset, Effect, EffectSet, Item, ItemCategory, SkillGrant, StatChanges};
+use dhayavar_model::{Condition, Actor, ActorEffects, ActorIdx, Dataset, Effect, EffectSet, Item, ItemCategory, SkillGrant, StatChanges};
 use leptos::mount::mount_to;
 use leptos::prelude::*;
 use leptos::task::tick;
@@ -72,6 +72,11 @@ fn test_dataset() -> Dataset {
     ds.categories = vec![ItemCategory { id: "sword".into(), name: "Sword".into(), inventory_slot: Some("weapon".into()), size: "std".into(), action_type: String::new() }];
     ds.items = vec![weapon("sword_a", (2, 4)), weapon("sword_b", (8, 10))];
     ds.actors = vec![actor("rat", "Rat", 20, 50, 0), actor("wall", "Wall", 500, 50, 50), actor("unzel", "Unzel", 0, 0, 0)];
+    ds.conditions = vec![Condition {
+        id: "rage".into(), name: "Rage".into(), icon: None, description: String::new(), category: "mental".into(), stackable: true, positive: true,
+        effect: Effect { stats: StatChanges { damage_min: 5, damage_max: 5, ..Default::default() }, ..Default::default() },
+        round_effect: Effect::default(), full_round_effect: Effect::default(), applied_by: vec![], cured_by: vec![],
+    }];
     ds.skill_grants = vec![SkillGrant { id: "g1".into(), skill: "dodge".into(), givers: vec![ActorIdx(2)] }];
     ds
 }
@@ -272,4 +277,30 @@ async fn lowering_level_resets_fortitude_and_shows_a_notice() {
     set_number(&page, "[data-level]", "4").await;
     assert_eq!(page.text("[data-skill=fortitude] [data-skill-level]"), "0");
     assert!(page.text("[data-notices]").contains("fortitude point was removed"), "{}", page.text("[data-notices]"));
+}
+
+async fn add_rage(page: &Page) {
+    let input: web_sys::HtmlInputElement = page.q("[data-condition-search]").unwrap().unchecked_into();
+    input.set_value("rag");
+    input.dispatch_event(&web_sys::Event::new("input").unwrap()).unwrap();
+    tick().await;
+    page.click("[data-condition-choice=rage]").await;
+}
+
+#[wasm_bindgen_test]
+async fn adding_a_condition_changes_results_and_removing_restores_them() {
+    let page = open("/calculator/").await;
+    pick_rat(&page).await;
+    equip(&page, "sword_a").await;
+    let before = page.text("[data-result=damage-per-turn]");
+    add_rage(&page).await;
+    assert!(page.q("[data-condition=rage]").is_some());
+    let with = page.text("[data-result=damage-per-turn]");
+    assert!(with.parse::<f64>().unwrap() > before.parse::<f64>().unwrap(), "{before} -> {with}");
+    page.click("[data-condition=rage] [data-condition-plus]").await;
+    assert_eq!(page.text("[data-condition=rage] [data-condition-magnitude]"), "2");
+    assert!(page.text("[data-result=damage-per-turn]").parse::<f64>().unwrap() > with.parse::<f64>().unwrap());
+    page.click("[data-condition=rage] [data-condition-remove]").await;
+    assert!(page.q("[data-condition=rage]").is_none());
+    assert_eq!(page.text("[data-result=damage-per-turn]"), before);
 }
