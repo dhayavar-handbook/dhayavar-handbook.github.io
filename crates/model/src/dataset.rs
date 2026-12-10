@@ -12,7 +12,7 @@ use crate::conditions::Condition;
 use crate::ids::{IconId, MapIdx};
 use crate::items::{Item, ItemCategory};
 use crate::maps::{MapGroup, MapMeta, Segment};
-use crate::quests::Quest;
+use crate::quests::{Quest, SkillGrant};
 use crate::search::SearchIndex;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -55,6 +55,9 @@ pub struct Dataset {
     /// File name of the atlas image (content-hashed), empty if none was built.
     pub atlas: String,
     pub search: SearchIndex,
+    /// Every conversation reward that raises a skill by one level, which costs
+    /// no skill point (see [`SkillGrant`]).
+    pub skill_grants: Vec<SkillGrant>,
     pub version: String,
 }
 
@@ -163,6 +166,8 @@ mod tests {
             ap_max: 2,
             attacker_hp_min: -2,
             attacker_hp_max: -1,
+            attacker_ap_min: -4,
+            attacker_ap_max: -3,
             conditions_source: vec![CondApply { condition: CondIdx(0), magnitude: MAGNITUDE_REMOVE_ALL, duration: 0, chance: 100.0 }],
             conditions_target: vec![CondApply { condition: CondIdx(0), magnitude: 1, duration: 5, chance: 0.01 }],
         }

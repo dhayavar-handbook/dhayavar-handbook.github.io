@@ -18,7 +18,7 @@ use std::fmt;
 pub const MAGIC: [u8; 4] = *b"DHHB";
 
 /// Version of the blob encoding; readers reject any other value.
-pub const FORMAT_VERSION: u16 = 2;
+pub const FORMAT_VERSION: u16 = 4;
 
 /// Length of the header in bytes.
 pub const HEADER_LEN: usize = 7;

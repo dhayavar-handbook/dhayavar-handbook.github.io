@@ -6,7 +6,7 @@
 
 use crate::raw::RawGame;
 use crate::warnings::Warning;
-use crate::{atlas, blob, link, maps, quests, search, waygraph};
+use crate::{atlas, blob, link, maps, quests, search, skill_grants, waygraph};
 use dhayavar_model::{ActorIdx, Dataset, Manifest, ManifestFile, MapDetails, TextBlob, WayData};
 use std::io;
 use std::ops::{Deref, DerefMut};
@@ -59,6 +59,7 @@ pub fn build_dataset(raw: RawGame) -> (Built, Vec<Warning>) {
     warnings.extend(quests::build_graphs(&raw, &mut ds));
     ds.core.search = search::build(&ds.core);
     ds.way = waygraph::build(&raw, &ds, &mut warnings);
+    ds.core.skill_grants = skill_grants::build(&raw, &ds.core);
     (ds, warnings)
 }
 

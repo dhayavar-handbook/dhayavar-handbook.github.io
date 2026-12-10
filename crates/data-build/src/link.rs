@@ -187,7 +187,10 @@ impl Linker<'_> {
         })
     }
 
-    fn cond_applies(&mut self, from: Origin, list: &[RawCondApply]) -> Vec<CondApply> {
+    /// `default_magnitude` is what the game reads when a condition entry has none:
+    /// 1 for the conditions gear grants while worn (`addedConditions`), "remove all"
+    /// for every other list (`ItemTraitsParser`).
+    fn cond_applies(&mut self, from: Origin, list: &[RawCondApply], default_magnitude: i32) -> Vec<CondApply> {
         list.iter()
             .filter_map(|c| {
                 let Some(&condition) = self.conditions.get(c.condition.as_str()) else {
@@ -196,8 +199,7 @@ impl Linker<'_> {
                 };
                 Some(CondApply {
                     condition,
-                    // A missing magnitude is the game's default: remove all.
-                    magnitude: c.magnitude.map_or(MAGNITUDE_REMOVE_ALL, |m| m.round() as i32),
+                    magnitude: c.magnitude.map_or(default_magnitude, |m| m.round() as i32),
                     duration: uint(c.duration),
                     chance: self.chance(from, c.chance.as_deref()),
                 })
@@ -211,9 +213,10 @@ impl Linker<'_> {
         let (hp_min, hp_max) = range(e.increase_current_hp);
         let (ap_min, ap_max) = range(e.increase_current_ap);
         let (attacker_hp_min, attacker_hp_max) = range(e.increase_attacker_current_hp);
+        let (attacker_ap_min, attacker_ap_max) = range(e.increase_attacker_current_ap);
         // `addedConditions` (equip effects) go to the wearer, like `conditionsSource`.
-        let mut conditions_source = self.cond_applies(from, &e.added_conditions);
-        conditions_source.extend(self.cond_applies(from, &e.conditions_source));
+        let mut conditions_source = self.cond_applies(from, &e.added_conditions, 1);
+        conditions_source.extend(self.cond_applies(from, &e.conditions_source, MAGNITUDE_REMOVE_ALL));
         Effect {
             stats: StatChanges {
                 max_hp: int(e.increase_max_hp),
@@ -237,8 +240,10 @@ impl Linker<'_> {
             ap_max,
             attacker_hp_min,
             attacker_hp_max,
+            attacker_ap_min,
+            attacker_ap_max,
             conditions_source,
-            conditions_target: self.cond_applies(from, &e.conditions_target),
+            conditions_target: self.cond_applies(from, &e.conditions_target, MAGNITUDE_REMOVE_ALL),
         }
     }
 

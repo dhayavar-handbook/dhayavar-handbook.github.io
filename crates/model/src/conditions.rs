@@ -55,6 +55,9 @@ pub struct Effect {
     /// HP change of the attacker (on hit received).
     pub attacker_hp_min: i32,
     pub attacker_hp_max: i32,
+    /// AP change of the attacker (on hit received).
+    pub attacker_ap_min: i32,
+    pub attacker_ap_max: i32,
     pub conditions_source: Vec<CondApply>,
     pub conditions_target: Vec<CondApply>,
 }

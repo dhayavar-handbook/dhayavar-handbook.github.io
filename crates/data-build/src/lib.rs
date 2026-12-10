@@ -16,6 +16,7 @@ pub mod quests;
 pub mod raw;
 pub mod render;
 pub mod search;
+pub mod skill_grants;
 pub mod tmx;
 pub mod waygraph;
 pub mod wayextra;

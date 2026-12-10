@@ -136,6 +136,8 @@ pub struct RawEffect {
     pub increase_current_ap: Option<RawRange>,
     #[serde(rename = "increaseAttackerCurrentHP")]
     pub increase_attacker_current_hp: Option<RawRange>,
+    #[serde(rename = "increaseAttackerCurrentAP")]
+    pub increase_attacker_current_ap: Option<RawRange>,
     #[serde(rename = "visualEffectID")]
     pub visual_effect_id: Option<String>,
     pub conditions_source: Vec<RawCondApply>,

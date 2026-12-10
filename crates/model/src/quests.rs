@@ -104,3 +104,18 @@ impl TextBlob {
         crate::blob::decode(crate::blob::BlobKind::Text, bytes)
     }
 }
+
+/// One interaction that raises a skill by one level without spending a skill
+/// point: a conversation phrase with a `skillIncrease` reward. A build holds
+/// such a level only if its owner says they went through this interaction, so
+/// each one needs an id the build can name.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SkillGrant {
+    /// The phrase id (with `#2`, `#3` if one phrase raises the same skill more than once).
+    pub id: String,
+    /// The skill it raises (a game skill id such as `weaponProficiencyDagger`).
+    pub skill: String,
+    /// Actors whose conversation reaches the phrase; empty when only a map
+    /// script, sign or key area starts it.
+    pub givers: Vec<ActorIdx>,
+}

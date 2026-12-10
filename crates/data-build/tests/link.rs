@@ -481,3 +481,63 @@ fn real_data_prices_and_exp_match_old_site_vectors() {
     println!("items (id, base, price, sell): {shown:?}");
     println!("exp: tiny_rat={} scylla_c1={}", actor(&ds, "tiny_rat").1.exp, actor(&ds, "scylla_c1").1.exp);
 }
+
+#[test]
+fn skill_grants_are_one_record_per_skill_increase_reward() {
+    let raw = RawGame {
+        phrases: records("conversationlist", json!([
+            { "id": "first", "rewards": [ { "rewardType": "skillIncrease", "rewardID": "weaponProficiencyDagger", "value": 1 } ] },
+            { "id": "second", "rewards": [
+                { "rewardType": "skillIncrease", "rewardID": "weaponProficiencyDagger", "value": 1 },
+                { "rewardType": "questProgress", "rewardID": "dodge", "value": 5 } ] },
+            // two skills in one phrase, and one skill twice in one phrase: each reward needs its own id
+            { "id": "both", "rewards": [
+                { "rewardType": "skillIncrease", "rewardID": "barter" },
+                { "rewardType": "skillIncrease", "rewardID": "coinfinder" } ] },
+            { "id": "twice", "rewards": [
+                { "rewardType": "skillIncrease", "rewardID": "dodge", "value": 1 },
+                { "rewardType": "skillIncrease", "rewardID": "dodge", "value": 1 },
+                { "rewardType": "skillIncrease", "rewardID": "fortitude" } ] },
+            // defined twice: the later definition replaces the first, so it counts once
+            { "id": "again", "rewards": [ { "rewardType": "skillIncrease", "rewardID": "evasion", "value": 1 } ] },
+            { "id": "again", "rewards": [ { "rewardType": "skillIncrease", "rewardID": "evasion", "value": 1 } ] }
+        ])),
+        ..world()
+    };
+    let (built, _) = build_dataset(raw);
+    let grants: Vec<_> = built.skill_grants.iter().map(|g| (g.id.as_str(), g.skill.as_str())).collect();
+    assert_eq!(
+        grants,
+        vec![
+            ("first", "weaponProficiencyDagger"),
+            ("second", "weaponProficiencyDagger"),
+            ("both:barter", "barter"),
+            ("both:coinfinder", "coinfinder"),
+            ("twice:dodge", "dodge"),
+            ("twice:dodge#2", "dodge"),
+            ("twice:fortitude", "fortitude"),
+            ("again", "evasion"),
+        ]
+    );
+    let ids: std::collections::HashSet<_> = built.skill_grants.iter().map(|g| &g.id).collect();
+    assert_eq!(ids.len(), built.skill_grants.len(), "ids are unique");
+}
+
+#[test]
+fn a_skill_grant_names_the_actors_whose_conversation_reaches_it() {
+    let mut raw = world();
+    raw.monsters = records("monsterlist", json!([
+        { "id": "teacher", "name": "Teacher", "iconID": "monsters_men:0", "phraseID": "teach_1" },
+        { "id": "stranger", "name": "Stranger", "iconID": "monsters_men:1" }
+    ]));
+    raw.phrases = records("conversationlist", json!([
+        { "id": "teach_1", "message": "Learn.", "replies": [ { "text": "Yes", "nextPhraseID": "teach_2" } ] },
+        { "id": "teach_2", "rewards": [ { "rewardType": "skillIncrease", "rewardID": "dodge", "value": 1 } ] },
+        { "id": "sign_reward", "rewards": [ { "rewardType": "skillIncrease", "rewardID": "speed", "value": 1 } ] }
+    ]));
+    let (built, _) = build_dataset(raw);
+    let by_skill = |skill: &str| built.skill_grants.iter().find(|g| g.skill == skill).unwrap();
+    let teacher = built.actors.iter().position(|a| a.id == "teacher").unwrap() as u32;
+    assert_eq!(by_skill("dodge").givers, vec![ActorIdx(teacher)]);
+    assert!(by_skill("speed").givers.is_empty(), "started by a map script or sign, if at all");
+}

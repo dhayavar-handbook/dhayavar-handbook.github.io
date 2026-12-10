@@ -1,0 +1,211 @@
+{
+ "known": {
+  "items": [
+   "sword_a",
+   "shield_a",
+   "helm_a",
+   "amulet_a"
+  ],
+  "monsters": [
+   "wolf"
+  ],
+  "conditions": [
+   "blessing"
+  ]
+ },
+ "links": [
+  {
+   "name": "fresh page: level 1, nothing equipped, no opponent",
+   "link": "?b=eyJidWlsZCI6eyJsZXZlbCI6MSwibGV2ZWxVcENob2ljZXMiOnsiaGVhbHRoIjowLCJhdHRhY2tDaGFuY2UiOjAsImF0dGFja0RhbWFnZSI6MCwiYmxvY2tDaGFuY2UiOjB9LCJza2lsbExldmVscyI6e30sImZvcnRpdHVkZUxldmVscyI6W10sImVxdWlwbWVudCI6eyJ3ZWFwb24iOm51bGwsInNoaWVsZCI6bnVsbCwiaGVhZCI6bnVsbCwiYm9keSI6bnVsbCwiaGFuZCI6bnVsbCwiZmVldCI6bnVsbCwibmVjayI6bnVsbCwibGVmdHJpbmciOm51bGwsInJpZ2h0cmluZyI6bnVsbH0sImFjdGl2ZUNvbmRpdGlvbnMiOltdfSwib3Bwb25lbnRJZCI6bnVsbCwib3B0aW1pemVyQ29uZmlnIjp7ImxvY2tzIjp7fSwiZGlzYWJsZWRTbG90cyI6eyJ3ZWFwb24iOmZhbHNlLCJzaGllbGQiOmZhbHNlfSwibWF4SXRlbUxldmVsIjoiIiwiY2FuZGlkYXRlc1BlclNsb3QiOiI2IiwidW5saW1pdGVkQ2FuZGlkYXRlcyI6ZmFsc2UsImNhdGVnb3J5RmlsdGVycyI6e30sImV4Y2x1ZGVkSXRlbUlkcyI6W10sImxpbWl0ZWRJdGVtSWRzIjpbXSwibWF4SHBMb3NzUGVyS2lsbCI6IiIsIm9wdGltaXplclRhcmdldHMiOltdfSwiaG9yZGVDb25maWciOnsiZW5hYmxlZCI6ZmFsc2UsInNpemUiOjJ9fQ==",
+   "payload": {
+    "build": {
+     "level": 1,
+     "levelUpChoices": {
+      "health": 0,
+      "attackChance": 0,
+      "attackDamage": 0,
+      "blockChance": 0
+     },
+     "skillLevels": {},
+     "fortitudeLevels": [],
+     "equipment": {
+      "weapon": null,
+      "shield": null,
+      "head": null,
+      "body": null,
+      "hand": null,
+      "feet": null,
+      "neck": null,
+      "leftring": null,
+      "rightring": null
+     },
+     "activeConditions": []
+    },
+    "opponentId": null,
+    "optimizerConfig": {
+     "locks": {},
+     "disabledSlots": {
+      "weapon": false,
+      "shield": false
+     },
+     "maxItemLevel": "",
+     "candidatesPerSlot": "6",
+     "unlimitedCandidates": false,
+     "categoryFilters": {},
+     "excludedItemIds": [],
+     "limitedItemIds": [],
+     "maxHpLossPerKill": "",
+     "optimizerTargets": []
+    },
+    "hordeConfig": {
+     "enabled": false,
+     "size": 2
+    }
+   }
+  },
+  {
+   "name": "a melee build with skills, a condition, an opponent and a horde",
+   "link": "?b=eyJidWlsZCI6eyJsZXZlbCI6MjAsImxldmVsVXBDaG9pY2VzIjp7ImhlYWx0aCI6NSwiYXR0YWNrQ2hhbmNlIjo2LCJhdHRhY2tEYW1hZ2UiOjQsImJsb2NrQ2hhbmNlIjo0fSwic2tpbGxMZXZlbHMiOnsid2VhcG9uQ2hhbmNlIjoyLCJmb3J0aXR1ZGUiOjEsIndlYXBvblByb2ZpY2llbmN5MWhzd29yZCI6Mn0sImZvcnRpdHVkZUxldmVscyI6WzIwXSwiZXF1aXBtZW50Ijp7IndlYXBvbiI6InN3b3JkX2EiLCJzaGllbGQiOiJzaGllbGRfYSIsImhlYWQiOiJoZWxtX2EiLCJib2R5IjpudWxsLCJoYW5kIjpudWxsLCJmZWV0IjpudWxsLCJuZWNrIjoiYW11bGV0X2EiLCJsZWZ0cmluZyI6bnVsbCwicmlnaHRyaW5nIjpudWxsfSwiYWN0aXZlQ29uZGl0aW9ucyI6W3siY29uZGl0aW9uSWQiOiJibGVzc2luZyIsIm1hZ25pdHVkZSI6Mn1dfSwib3Bwb25lbnRJZCI6IndvbGYiLCJvcHRpbWl6ZXJDb25maWciOnsibG9ja3MiOnt9LCJkaXNhYmxlZFNsb3RzIjp7IndlYXBvbiI6ZmFsc2UsInNoaWVsZCI6ZmFsc2V9LCJtYXhJdGVtTGV2ZWwiOiIiLCJjYW5kaWRhdGVzUGVyU2xvdCI6IjYiLCJ1bmxpbWl0ZWRDYW5kaWRhdGVzIjpmYWxzZSwiY2F0ZWdvcnlGaWx0ZXJzIjp7fSwiZXhjbHVkZWRJdGVtSWRzIjpbXSwibGltaXRlZEl0ZW1JZHMiOltdLCJtYXhIcExvc3NQZXJLaWxsIjoiIiwib3B0aW1pemVyVGFyZ2V0cyI6W119LCJob3JkZUNvbmZpZyI6eyJlbmFibGVkIjp0cnVlLCJzaXplIjozfX0=",
+   "payload": {
+    "build": {
+     "level": 20,
+     "levelUpChoices": {
+      "health": 5,
+      "attackChance": 6,
+      "attackDamage": 4,
+      "blockChance": 4
+     },
+     "skillLevels": {
+      "weaponChance": 2,
+      "fortitude": 1,
+      "weaponProficiency1hsword": 2
+     },
+     "fortitudeLevels": [
+      20
+     ],
+     "equipment": {
+      "weapon": "sword_a",
+      "shield": "shield_a",
+      "head": "helm_a",
+      "body": null,
+      "hand": null,
+      "feet": null,
+      "neck": "amulet_a",
+      "leftring": null,
+      "rightring": null
+     },
+     "activeConditions": [
+      {
+       "conditionId": "blessing",
+       "magnitude": 2
+      }
+     ]
+    },
+    "opponentId": "wolf",
+    "optimizerConfig": {
+     "locks": {},
+     "disabledSlots": {
+      "weapon": false,
+      "shield": false
+     },
+     "maxItemLevel": "",
+     "candidatesPerSlot": "6",
+     "unlimitedCandidates": false,
+     "categoryFilters": {},
+     "excludedItemIds": [],
+     "limitedItemIds": [],
+     "maxHpLossPerKill": "",
+     "optimizerTargets": []
+    },
+    "hordeConfig": {
+     "enabled": true,
+     "size": 3
+    }
+   }
+  },
+  {
+   "name": "optimizer settings, non-ASCII text, and ids a later game version removed",
+   "link": "?b=eyJidWlsZCI6eyJsZXZlbCI6OCwibGV2ZWxVcENob2ljZXMiOnsiaGVhbHRoIjo3LCJhdHRhY2tDaGFuY2UiOjAsImF0dGFja0RhbWFnZSI6MCwiYmxvY2tDaGFuY2UiOjB9LCJza2lsbExldmVscyI6eyJnaG9zdFNraWxsIjoxfSwiZm9ydGl0dWRlTGV2ZWxzIjpbXSwiZXF1aXBtZW50Ijp7IndlYXBvbiI6InN3b3JkX2EiLCJzaGllbGQiOm51bGwsImhlYWQiOm51bGwsImJvZHkiOiJyZW1vdmVkX2FybW9yIiwiaGFuZCI6bnVsbCwiZmVldCI6bnVsbCwibmVjayI6bnVsbCwibGVmdHJpbmciOm51bGwsInJpZ2h0cmluZyI6bnVsbH0sImFjdGl2ZUNvbmRpdGlvbnMiOlt7ImNvbmRpdGlvbklkIjoicmVtb3ZlZF9jb25kaXRpb24iLCJtYWduaXR1ZGUiOjF9XX0sIm9wcG9uZW50SWQiOiJyZW1vdmVkX21vbnN0ZXIiLCJvcHRpbWl6ZXJDb25maWciOnsibG9ja3MiOnsid2VhcG9uIjoic3dvcmRfYSIsImZlZXQiOiJyZW1vdmVkX2Jvb3RzIn0sImRpc2FibGVkU2xvdHMiOnsid2VhcG9uIjpmYWxzZSwic2hpZWxkIjp0cnVlfSwibWF4SXRlbUxldmVsIjoiMTIiLCJjYW5kaWRhdGVzUGVyU2xvdCI6IjkiLCJ1bmxpbWl0ZWRDYW5kaWRhdGVzIjpmYWxzZSwiY2F0ZWdvcnlGaWx0ZXJzIjp7IndlYXBvbiI6WyJsc3dvcmQiLCJheGUiXX0sImV4Y2x1ZGVkSXRlbUlkcyI6WyJoZWxtX2EiLCJyZW1vdmVkX2hlbG0iXSwibGltaXRlZEl0ZW1JZHMiOlsiYW11bGV0X2EiXSwibWF4SHBMb3NzUGVyS2lsbCI6IuKJiCAxMiDinJMgWm/DqyIsIm9wdGltaXplclRhcmdldHMiOlt7Im9wcG9uZW50SWQiOiJ3b2xmIiwiaG9yZGVDb25maWciOnsiZW5hYmxlZCI6dHJ1ZSwic2l6ZSI6NH19LHsib3Bwb25lbnRJZCI6InJlbW92ZWRfbW9uc3RlciIsImhvcmRlQ29uZmlnIjp7ImVuYWJsZWQiOmZhbHNlLCJzaXplIjoyfX1dfSwiaG9yZGVDb25maWciOnsiZW5hYmxlZCI6ZmFsc2UsInNpemUiOjJ9fQ==",
+   "payload": {
+    "build": {
+     "level": 8,
+     "levelUpChoices": {
+      "health": 7,
+      "attackChance": 0,
+      "attackDamage": 0,
+      "blockChance": 0
+     },
+     "skillLevels": {
+      "ghostSkill": 1
+     },
+     "fortitudeLevels": [],
+     "equipment": {
+      "weapon": "sword_a",
+      "shield": null,
+      "head": null,
+      "body": "removed_armor",
+      "hand": null,
+      "feet": null,
+      "neck": null,
+      "leftring": null,
+      "rightring": null
+     },
+     "activeConditions": [
+      {
+       "conditionId": "removed_condition",
+       "magnitude": 1
+      }
+     ]
+    },
+    "opponentId": "removed_monster",
+    "optimizerConfig": {
+     "locks": {
+      "weapon": "sword_a",
+      "feet": "removed_boots"
+     },
+     "disabledSlots": {
+      "weapon": false,
+      "shield": true
+     },
+     "maxItemLevel": "12",
+     "candidatesPerSlot": "9",
+     "unlimitedCandidates": false,
+     "categoryFilters": {
+      "weapon": [
+       "lsword",
+       "axe"
+      ]
+     },
+     "excludedItemIds": [
+      "helm_a",
+      "removed_helm"
+     ],
+     "limitedItemIds": [
+      "amulet_a"
+     ],
+     "maxHpLossPerKill": "≈ 12 ✓ Zoë",
+     "optimizerTargets": [
+      {
+       "opponentId": "wolf",
+       "hordeConfig": {
+        "enabled": true,
+        "size": 4
+       }
+      },
+      {
+       "opponentId": "removed_monster",
+       "hordeConfig": {
+        "enabled": false,
+        "size": 2
+       }
+      }
+     ]
+    },
+    "hordeConfig": {
+     "enabled": false,
+     "size": 2
+    }
+   }
+  }
+ ]
+}

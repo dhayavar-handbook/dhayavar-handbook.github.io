@@ -451,6 +451,7 @@ dependencies = [
 name = "dhayavar-game-logic"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "dhayavar-model",
  "serde",
  "serde_json",
