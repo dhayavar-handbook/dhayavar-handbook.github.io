@@ -11,6 +11,7 @@ pub mod exp;
 pub mod grid;
 pub mod lanes;
 pub mod routes;
+pub mod skill_meta;
 pub mod seo;
 pub mod site;
 pub mod wayfinder;
