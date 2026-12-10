@@ -398,6 +398,7 @@ async fn nav_has_the_brand_and_the_links_in_spec_order() {
             "Conditions",
             "Quests",
             "Maps",
+            "Calculator",
             "Wayfinder"
         ]
     );

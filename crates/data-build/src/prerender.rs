@@ -41,10 +41,9 @@ pub struct PageFile {
 
 /// Every page that gets a file: the home page, the section lists, Credits and
 /// each entity that has a page. Quests the game keeps out of its own log are
-/// left out (they are development flags), as is the Calculator until it
-/// ships. Order is stable.
+/// left out (they are development flags). Order is stable.
 pub fn all_routes(ds: &Dataset) -> Vec<Route> {
-    let mut routes = vec![Route::Home, Route::Items, Route::Monsters, Route::Npcs, Route::Conditions, Route::Quests, Route::Maps, Route::Wayfinder, Route::Credits];
+    let mut routes = vec![Route::Home, Route::Items, Route::Monsters, Route::Npcs, Route::Conditions, Route::Quests, Route::Maps, Route::Calculator, Route::Wayfinder, Route::Credits];
     routes.extend(ds.items.iter().map(|i| Route::Item(i.id.clone())));
     routes.extend(ds.actors.iter().filter(|a| a.kind() == ActorKind::Monster).map(|a| Route::Monster(a.id.clone())));
     routes.extend(ds.actors.iter().filter(|a| a.is_person()).map(|a| Route::Npc(a.id.clone())));
@@ -156,7 +155,12 @@ fn body_of(route: &Route, ds: &Dataset, images: &MapImages) -> Option<String> {
             quests = link(&Route::Quests, "quests"),
             monsters = link(&Route::Monsters, "monsters"),
         ),
-        Route::Calculator => return None,
+        Route::Calculator => format!(
+            "<h1>Andor's Trail build calculator</h1><p>The calculator shows what a character build does against a monster: damage per turn, turns to kill and the HP lost per kill. Pick a level, equipment, skills and conditions, choose an opponent, and the result updates as you change them. This page needs JavaScript.</p><h2>What you can set</h2><ul><li>Character level and where the level-up points go.</li><li>Equipment in every slot, from every item in the game.</li><li>Skills, including the levels a quest gives for free, which you tick one by one.</li><li>Active conditions, and a horde of enemies instead of one.</li></ul><p>A build is kept in the address, so you can copy the link, export the code, or import an old link.</p><h2>Look things up</h2><p>See the {items} to equip, the {monsters} to fight, and the {conditions} that change a fight.</p>",
+            items = link(&Route::Items, "items"),
+            monsters = link(&Route::Monsters, "monsters"),
+            conditions = link(&Route::Conditions, "conditions"),
+        ),
         Route::Item(id) => {
             let i = ds.items.iter().find(|i| &i.id == id)?;
             let category = ds.categories.iter().find(|c| c.id == i.category).map_or(i.category.as_str(), |c| c.name.as_str());
@@ -261,6 +265,7 @@ fn frame(body: &str) -> String {
         ("Conditions", Route::Conditions),
         ("Quests", Route::Quests),
         ("Maps", Route::Maps),
+        ("Calculator", Route::Calculator),
         ("Wayfinder", Route::Wayfinder),
     ]
     .iter()
@@ -299,8 +304,8 @@ fn json_ld(route: &Route, meta: &Meta, canonical: &str, site_url: &str, ds: &Dat
                 json!({"@type": "WebPage", "name": meta.title, "description": meta.description, "url": canonical,
                        "isPartOf": {"@type": "WebSite", "name": SITE_NAME, "url": home}}),
             ];
-            if *route == Route::Wayfinder {
-                graph.push(json!({"@type": "WebApplication", "name": "Wayfinder", "url": canonical, "description": meta.description,
+            if matches!(route, Route::Wayfinder | Route::Calculator) {
+                graph.push(json!({"@type": "WebApplication", "name": list_label(route), "url": canonical, "description": meta.description,
                                   "applicationCategory": "GameApplication", "operatingSystem": "Any", "browserRequirements": "Requires JavaScript",
                                   "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}));
             }

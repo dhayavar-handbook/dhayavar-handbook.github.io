@@ -30,6 +30,7 @@ fn tiles(ds: &Dataset) -> Vec<(&'static str, &'static str, Route, Option<usize>)
         ("npcs", "NPCs", Route::Npcs, Some(actors(true))),
         ("quests", "Quests", Route::Quests, Some(ds.quests.iter().filter(|q| q.show_in_log).count())),
         ("maps", "Maps", Route::Maps, Some(ds.maps.len())),
+        ("calculator", "Calculator", Route::Calculator, None),
         ("wayfinder", "Wayfinder", Route::Wayfinder, None),
     ]
 }

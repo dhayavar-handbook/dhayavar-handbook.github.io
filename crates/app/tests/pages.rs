@@ -243,13 +243,17 @@ async fn home_tiles_show_counts() {
     assert_eq!(count("quests"), "1");
     assert_eq!(count("maps"), "1");
     assert!(
-        page.q("[data-tile=\"calculator\"]").is_none(),
-        "the calculator tile is hidden until it ships"
-    );
-    assert!(
         page.q("[data-tile=\"items\"][href=\"/items/\"]").is_some(),
         "a tile links to its section"
     );
+}
+
+#[wasm_bindgen_test]
+async fn calculator_is_in_the_nav_and_home_tiles() {
+    let page = open("/").await;
+    assert!(page.q("[data-tile=\"calculator\"][href=\"/calculator/\"]").is_some(), "the home page has a Calculator tile");
+    assert!(page.q("[data-tile=\"calculator\"] [data-tile-count]").is_none(), "the tile has no count");
+    assert!(page.q("nav [data-nav] a[href=\"/calculator/\"]").is_some(), "the nav lists the Calculator");
 }
 
 #[wasm_bindgen_test]

@@ -129,6 +129,20 @@ fn prerender_writes_a_wayfinder_page_in_the_sitemap() {
 }
 
 #[test]
+fn prerender_writes_a_calculator_page_in_the_sitemap() {
+    let built = fixture();
+    let (_, page) = pages(&built).into_iter().find(|(r, _)| *r == Route::Calculator).expect("a Calculator page");
+    assert_eq!(page.path, "calculator/index.html");
+    assert!(page.html.contains("<h1>Andor's Trail build calculator</h1>"), "{}", page.html);
+    assert!(page.html.contains("<link rel=\"canonical\" href=\"https://handbook.example/calculator/\">"));
+    assert!(page.html.contains("\"WebApplication\""), "structured data");
+    assert!(page.html.contains("<a href=\"/calculator/\">Calculator</a>"), "the frame's nav links to it");
+    assert!(page.html.contains("href=\"/monsters/\"") && page.html.contains("href=\"/items/\""), "internal links");
+    let xml = sitemap(&all_routes(&built.core), &cfg());
+    assert!(xml.contains("<loc>https://handbook.example/calculator/</loc>"), "the Calculator is in the sitemap");
+}
+
+#[test]
 fn text_from_the_game_is_escaped() {
     assert_eq!(esc("<b>\"x\" & 'y'</b>"), "&lt;b&gt;&quot;x&quot; &amp; &#39;y&#39;&lt;/b&gt;");
 }
@@ -137,7 +151,6 @@ fn text_from_the_game_is_escaped() {
 fn unknown_entities_have_no_page() {
     let built = fixture();
     assert!(render_page(&Route::Monster("nope".into()), &built.core, &cfg(), SHELL, &MapImages::default()).is_none());
-    assert!(render_page(&Route::Calculator, &built.core, &cfg(), SHELL, &MapImages::default()).is_none());
 }
 
 #[test]
@@ -154,7 +167,6 @@ fn sitemap_lists_every_route_and_robots_points_to_it() {
     let xml = sitemap(&routes, &cfg());
     assert_eq!(xml.matches("<loc>").count(), routes.len());
     assert!(xml.contains("<loc>https://handbook.example/</loc><lastmod>2026-12-04</lastmod>"));
-    assert!(!xml.contains("calculator"));
     assert!(xml.contains("<loc>https://handbook.example/wayfinder/</loc>"), "the Wayfinder is in the sitemap");
     assert!(robots(&cfg()).contains("Sitemap: https://handbook.example/sitemap.xml"));
 }
