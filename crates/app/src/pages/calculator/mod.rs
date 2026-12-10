@@ -10,6 +10,7 @@ pub mod level;
 pub mod notices;
 pub mod opponent;
 pub mod results;
+pub mod share;
 pub mod skills;
 
 use crate::pages::common::with_data;

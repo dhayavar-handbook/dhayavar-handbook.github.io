@@ -304,3 +304,80 @@ async fn adding_a_condition_changes_results_and_removing_restores_them() {
     assert!(page.q("[data-condition=rage]").is_none());
     assert_eq!(page.text("[data-result=damage-per-turn]"), before);
 }
+
+fn old_links() -> Vec<String> {
+    let v: serde_json::Value = serde_json::from_str(include_str!("../../game-logic/tests/vectors/old_links.json")).unwrap();
+    v["links"].as_array().unwrap().iter().map(|l| l["link"].as_str().unwrap().to_string()).collect()
+}
+
+/// A dataset that knows the ids the old-site links name (`known` in old_links.json).
+fn old_dataset() -> Dataset {
+    let mut ds = test_dataset();
+    ds.items = ["sword_a", "shield_a", "helm_a", "amulet_a"].iter().map(|id| weapon(id, (1, 2))).collect();
+    ds.actors = vec![actor("wolf", "Wolf", 30, 50, 0)];
+    ds.conditions = vec![Condition {
+        id: "blessing".into(), name: "Blessing".into(), icon: None, description: String::new(), category: String::new(), stackable: true, positive: true,
+        effect: Effect::default(), round_effect: Effect::default(), full_round_effect: Effect::default(), applied_by: vec![], cured_by: vec![],
+    }];
+    ds.skill_grants.clear();
+    ds
+}
+
+async fn import_text(page: &Page, text: &str) {
+    let area: web_sys::HtmlTextAreaElement = page.q("[data-share=import-box]").unwrap().unchecked_into();
+    area.set_value(text);
+    area.dispatch_event(&web_sys::Event::new("input").unwrap()).unwrap();
+    tick().await;
+    page.click("[data-share=import]").await;
+}
+
+#[wasm_bindgen_test]
+async fn copy_link_contains_b_param() {
+    let page = open("/calculator/").await;
+    pick_rat(&page).await;
+    equip(&page, "sword_a").await;
+    let link: web_sys::HtmlInputElement = page.q("[data-share-link]").unwrap().unchecked_into();
+    assert!(link.value().contains("/calculator/?b="), "{}", link.value());
+    page.click("[data-share=copy-link]").await;
+    assert_eq!(page.text("[data-share-status]"), "Link copied");
+    // The export code is what the link carries (the link percent-encodes + / =).
+    page.click("[data-share=export]").await;
+    let code: web_sys::HtmlTextAreaElement = page.q("[data-share-code]").unwrap().unchecked_into();
+    assert!(!code.value().is_empty() && !code.value().contains("?b="));
+}
+
+#[wasm_bindgen_test]
+async fn import_of_old_link_loads_build() {
+    let page = open_ds("/calculator/", old_dataset()).await;
+    import_text(&page, &old_links()[1]).await;
+    let level: web_sys::HtmlInputElement = page.q("[data-level]").unwrap().unchecked_into();
+    assert_eq!(level.value(), "20");
+    assert_eq!(page.text("[data-opponent]").trim(), "Wolf clear");
+    assert!(page.q("[data-import-error]").is_none());
+}
+
+#[wasm_bindgen_test]
+async fn import_with_removed_id_shows_notice_listing_it() {
+    let page = open_ds("/calculator/", old_dataset()).await;
+    import_text(&page, &old_links()[2]).await;
+    let notes = page.text("[data-notices]");
+    assert!(notes.contains("removed_armor") && notes.contains("removed_monster") && notes.contains("removed_condition"), "{notes}");
+}
+
+#[wasm_bindgen_test]
+async fn bad_import_says_so_and_changes_nothing() {
+    let page = open("/calculator/").await;
+    set_number(&page, "[data-level]", "7").await;
+    import_text(&page, "this is not a build").await;
+    assert!(page.text("[data-import-error]").contains("not a build code"));
+    let level: web_sys::HtmlInputElement = page.q("[data-level]").unwrap().unchecked_into();
+    assert_eq!(level.value(), "7");
+}
+
+#[wasm_bindgen_test]
+async fn garbage_b_param_opens_empty_build_with_a_notice() {
+    let page = open("/calculator/?b=!!!!").await;
+    assert!(page.text("[data-notices]").contains("could not be read"));
+    let level: web_sys::HtmlInputElement = page.q("[data-level]").unwrap().unchecked_into();
+    assert_eq!(level.value(), "1");
+}

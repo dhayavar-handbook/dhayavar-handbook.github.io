@@ -329,3 +329,66 @@ fn fortitude_point_levels_are_clamped_to_what_they_allow() {
     s.set_fortitude_point_level(5, 10, &ds); // no such point: nothing happens
     assert_eq!(s.payload.build.fortitude_levels.len(), 2);
 }
+
+mod import {
+    use super::*;
+    use dhayavar_game_logic::codec::CodecError;
+
+    fn old_links() -> Vec<String> {
+        let v: serde_json::Value = serde_json::from_str(include_str!("vectors/old_links.json")).unwrap();
+        v["links"].as_array().unwrap().iter().map(|l| l["link"].as_str().unwrap().to_string()).collect()
+    }
+
+    /// The ids the old-link vectors treat as known (`known` in old_links.json).
+    fn old_dataset() -> Dataset {
+        let mut ds = dataset();
+        ds.items = ["sword_a", "shield_a", "helm_a", "amulet_a"].iter().map(|id| gear(id, "sword", (1, 2))).collect();
+        ds.actors = vec![actor("wolf", "Wolf", 30, 50, 0)];
+        ds.conditions = vec![Condition {
+            id: "blessing".into(), name: "Blessing".into(), icon: None, description: String::new(), category: String::new(), stackable: true, positive: true,
+            effect: Effect::default(), round_effect: Effect::default(), full_round_effect: Effect::default(), applied_by: vec![], cured_by: vec![],
+        }];
+        ds.skill_grants.clear();
+        ds
+    }
+
+    #[test]
+    fn import_of_old_site_link_loads_build() {
+        let ds = old_dataset();
+        let links = old_links();
+        let mut s = CalcState::new();
+        s.import(&links[1], &ds).unwrap();
+        assert_eq!(s.payload.build.level, 20);
+        assert_eq!(s.payload.opponent_id.as_deref(), Some("wolf"));
+        assert_eq!(s.payload.build.equipment["shield"], "shield_a");
+        assert!(!s.notices.iter().any(|n| matches!(n, Notice::Dropped(_))), "{:?}", s.notices);
+        // The same build from a bare code and from a whole address.
+        let code = links[1].trim_start_matches("?b=");
+        let mut bare = CalcState::new();
+        bare.import(code, &ds).unwrap();
+        let mut url = CalcState::new();
+        url.import(&format!("https://example.test/calculator/{}", links[1]), &ds).unwrap();
+        assert_eq!(bare.payload, s.payload);
+        assert_eq!(url.payload, s.payload);
+    }
+
+    #[test]
+    fn import_with_removed_ids_lists_them() {
+        let ds = old_dataset();
+        let mut s = CalcState::new();
+        s.import(&old_links()[2], &ds).unwrap();
+        let ids: Vec<&str> = s.notices.iter().filter_map(|n| if let Notice::Dropped(d) = n { Some(d.id.as_str()) } else { None }).collect();
+        assert!(ids.contains(&"removed_armor") && ids.contains(&"removed_monster") && ids.contains(&"removed_condition"), "{ids:?}");
+    }
+
+    #[test]
+    fn import_error_leaves_state_unchanged() {
+        let ds = old_dataset();
+        let mut s = state_at(5, &ds);
+        s.set_opponent(Some("wolf"));
+        let before = s.clone();
+        assert_eq!(s.import("!!!", &ds), Err(CodecError::NotBase64));
+        assert_eq!(s.import("   ", &ds), Err(CodecError::Empty));
+        assert_eq!(s, before);
+    }
+}

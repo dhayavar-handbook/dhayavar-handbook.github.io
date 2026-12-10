@@ -41,6 +41,9 @@ web-sys = { version = "0.3", features = [
     "ResizeObserver",
     "Response",
     "Storage",
+    "Clipboard",
+    "Navigator",
+    "HtmlTextAreaElement",
     "Window",
 ] }
 

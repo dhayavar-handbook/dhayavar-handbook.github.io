@@ -99,6 +99,16 @@ impl CalcState {
         }
     }
 
+    /// Replaces the build with the one in `text`: a bare code, `?b=<code>` or a whole link. Things the game
+    /// data no longer has are left out and listed in `notices`. On `Err` nothing changes.
+    pub fn import(&mut self, text: &str, ds: &Dataset) -> Result<(), CodecError> {
+        let decoded = decode_build(text, ds)?;
+        self.payload = decoded.payload;
+        self.notices = decoded.dropped.into_iter().map(Notice::Dropped).collect();
+        self.reconcile_into_notices(ds);
+        Ok(())
+    }
+
     /// The address query for this state.
     pub fn to_query(&self) -> String {
         encode_query(&self.payload)
