@@ -125,8 +125,8 @@ pub fn meta_for(route: &Route, ds: &Dataset) -> Option<Meta> {
         Route::Maps => list_meta("Maps", format!("Andor's Trail maps: the world map and all {} maps, with monsters, characters, exits and signs.", ds.maps.len())),
         Route::Credits => list_meta("Credits", "Credits and attribution for the Andor's Trail game, its art and the data this unofficial fan site is built from.".into()),
         Route::Calculator => Meta {
-            title: format!("Build calculator: Andor's Trail damage and fight simulator · {SITE_NAME}"),
-            description: clip("Andor's Trail build calculator: set level, equipment, skills and conditions, pick a monster and see damage per turn, turns to kill and HP lost per kill. Share a build as a link."),
+            title: format!("Andor's Trail build calculator: damage and fight simulator · {SITE_NAME}"),
+            description: clip("Andor's Trail build calculator: set level, gear, skills and conditions, pick a monster and see its stats, damage per turn, turns to kill and HP lost per kill. Share a build as a link."),
             noindex: false,
         },
         Route::Wayfinder => Meta {

@@ -135,7 +135,8 @@ fn prerender_writes_a_calculator_page_in_the_sitemap() {
     assert_eq!(page.path, "calculator/index.html");
     assert!(page.html.contains("<h1>Andor's Trail build calculator</h1>"), "{}", page.html);
     assert!(page.html.contains("<link rel=\"canonical\" href=\"https://handbook.example/calculator/\">"));
-    assert!(page.html.contains("\"WebApplication\""), "structured data");
+    assert!(page.html.contains("\"WebApplication\"") && page.html.contains("\"FAQPage\""), "structured data");
+    assert!(page.html.contains("<h2>Questions</h2>") && page.html.contains("href=\"/quests/\""), "visible FAQ and a quests link");
     assert!(page.html.contains("<a href=\"/calculator/\">Calculator</a>"), "the frame's nav links to it");
     assert!(page.html.contains("href=\"/monsters/\"") && page.html.contains("href=\"/items/\""), "internal links");
     let xml = sitemap(&all_routes(&built.core), &cfg());
