@@ -17,7 +17,9 @@ const GROUPS: [(SkillCategory, &str); 4] = [
 ];
 
 fn grant_label(g: &GrantChoice) -> String {
-    if g.giver_names.is_empty() {
+    if g.giver_names.is_empty() && !g.place_names.is_empty() {
+        format!("Quest reward found on {}: a free level", g.place_names.join(" or "))
+    } else if g.giver_names.is_empty() {
         "Quest reward (unknown source): a free level".to_string()
     } else {
         format!("Quest reward from {}: a free level", g.giver_names.join(" or "))
@@ -85,9 +87,11 @@ pub fn SkillsCard(state: RwSignal<CalcState>, ds: Rc<Dataset>, lib: Rc<Library>)
                 {move || grants().into_iter().map(|g| {
                     let gid = g.id.clone();
                     let label = grant_label(&g);
+                    let blocked = g.blocked && !g.ticked;
                     view! {
                         <label class="calc-grant">
-                            <input type="checkbox" data-grant=g.id.clone() prop:checked=g.ticked
+                            <input type="checkbox" data-grant=g.id.clone() prop:checked=g.ticked disabled=blocked
+                                title=blocked.then_some("You can take only one of these rewards: another one is already ticked")
                                 on:change=move |e| {
                                     let on = event_target_checked(&e);
                                     let mut result = Ok(());

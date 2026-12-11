@@ -77,7 +77,7 @@ fn test_dataset() -> Dataset {
         effect: Effect { stats: StatChanges { damage_min: 5, damage_max: 5, ..Default::default() }, ..Default::default() },
         round_effect: Effect::default(), full_round_effect: Effect::default(), applied_by: vec![], cured_by: vec![],
     }];
-    ds.skill_grants = vec![SkillGrant { id: "g1".into(), skill: "dodge".into(), givers: vec![ActorIdx(2)] }];
+    ds.skill_grants = vec![SkillGrant { id: "g1".into(), skill: "dodge".into(), givers: vec![ActorIdx(2)], places: vec![], choice: None }];
     ds
 }
 
@@ -145,6 +145,7 @@ async fn changing_weapon_updates_damage_per_turn() {
     let page = open("/calculator/").await;
     assert!(page.q("[data-calculator]").is_some());
     assert!(page.text("[data-results-card]").contains("Select an opponent"));
+    assert!(page.text("[data-player-stats]").contains("Max HP"), "player stats show without an opponent");
     pick_rat(&page).await;
     equip(&page, "sword_a").await;
     let a = page.text("[data-result=damage-per-turn]");
@@ -298,7 +299,7 @@ async fn adding_a_condition_changes_results_and_removing_restores_them() {
     let with = page.text("[data-result=damage-per-turn]");
     assert!(with.parse::<f64>().unwrap() > before.parse::<f64>().unwrap(), "{before} -> {with}");
     page.click("[data-condition=rage] [data-condition-plus]").await;
-    assert_eq!(page.text("[data-condition=rage] [data-condition-magnitude]"), "2");
+    assert_eq!(page.text("[data-condition=rage] [data-condition-magnitude]"), "×2");
     assert!(page.text("[data-result=damage-per-turn]").parse::<f64>().unwrap() > with.parse::<f64>().unwrap());
     page.click("[data-condition=rage] [data-condition-remove]").await;
     assert!(page.q("[data-condition=rage]").is_none());

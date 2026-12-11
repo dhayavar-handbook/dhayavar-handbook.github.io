@@ -5,6 +5,18 @@ use dhayavar_model::Dataset;
 use leptos::prelude::*;
 use std::rc::Rc;
 
+/// How a magnitude is written: "immune" for an immunity, nothing at 1 (the plain condition), else "×N".
+/// It reads the same for a stackable condition (the stack count) and a non-stackable one (its strength).
+pub fn magnitude_text(magnitude: f64) -> String {
+    if magnitude < 0.0 {
+        "immune".to_string()
+    } else if magnitude == 1.0 {
+        String::new()
+    } else {
+        format!("×{magnitude}")
+    }
+}
+
 #[component]
 pub fn ConditionsCard(state: RwSignal<CalcState>, ds: Rc<Dataset>) -> impl IntoView {
     let ds = StoredValue::new_local(ds);
@@ -24,10 +36,23 @@ pub fn ConditionsCard(state: RwSignal<CalcState>, ds: Rc<Dataset>) -> impl IntoV
             found
         })
     };
+    let from_gear = move || state.with(|s| ds.with_value(|ds| s.equipment_conditions(ds)));
     let active = move || state.with(|s| s.payload.build.active_conditions.clone());
     view! {
         <section class="card calc-conditions" data-conditions-card>
             <h2>"Active conditions"</h2>
+            <ul class="calc-rows" data-equipment-conditions>
+                {move || from_gear().into_iter().map(|(id, m)| {
+                    let shown = magnitude_text(m);
+                    view! {
+                        <li data-equipment-condition=id.clone()>
+                            <span class="calc-row-label">{name_of(&id)}</span>
+                            <span class="calc-count" data-condition-magnitude>{shown}</span>
+                            <span class="status">"from equipment"</span>
+                        </li>
+                    }
+                }).collect_view()}
+            </ul>
             <ul class="calc-rows" data-active-conditions>
                 {move || active().into_iter().map(|c| {
                     let id = c.condition_id.clone();
@@ -38,7 +63,7 @@ pub fn ConditionsCard(state: RwSignal<CalcState>, ds: Rc<Dataset>) -> impl IntoV
                             <span class="calc-row-label">{name_of(&c.condition_id)}</span>
                             <button type="button" data-condition-minus aria-label="Lower the magnitude" disabled=m <= 1.0
                                 on:click=move |_| state.update(|s| s.add_condition(&id_minus, (m - 1.0).max(1.0)))>"−"</button>
-                            <span class="calc-count" data-condition-magnitude>{format!("{m}")}</span>
+                            <span class="calc-count" data-condition-magnitude>{magnitude_text(m)}</span>
                             <button type="button" data-condition-plus aria-label="Raise the magnitude"
                                 on:click=move |_| state.update(|s| s.add_condition(&id_plus, m + 1.0))>"+"</button>
                             <button type="button" class="btn-link" data-condition-remove on:click=move |_| state.update(|s| s.remove_condition(&id_remove))>"remove"</button>

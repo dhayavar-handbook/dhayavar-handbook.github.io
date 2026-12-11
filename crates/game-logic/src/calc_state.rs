@@ -12,14 +12,14 @@ use std::collections::HashMap;
 use dhayavar_model::actors::ActorKind;
 use dhayavar_model::{Dataset, Item, SkillGrant};
 
-use crate::build_rules::{
+use crate::build_rules::{is_proficiency, 
     claimed_levels, fortitude_min_level, level_up_points, level_up_points_spent, reconcile, skill_point_budget, skill_points_spent, Reset,
 };
 use crate::codec::{decode_build, encode_query, ActiveCondition, CodecError, DroppedRef, Payload, SLOTS};
 use crate::combat::adapter::{compute_summary, monster_from_actor, Library};
 use crate::combat::combat_math::CombatSummary;
 use crate::combat::model::{Build, ConditionEntry, Equipment, Horde, LevelUpChoices};
-use crate::combat::skill_data::skill_ids;
+use crate::combat::skill_data::{skill_constants as sc, skill_ids};
 use crate::combat::combat_math::get_turns_to_kill_target;
 use crate::combat::stat_engine::{resolve_monster_stats, resolve_player_stats, PlayerStats};
 use crate::skill_meta::{skill_meta, unmet_requirement, SkillContext};
@@ -58,7 +58,11 @@ pub struct GrantChoice {
     pub id: String,
     /// The NPCs whose conversation gives it; empty when only a script or sign does.
     pub giver_names: Vec<String>,
+    /// Names of the maps whose script starts it, for a reward no NPC gives.
+    pub place_names: Vec<String>,
     pub ticked: bool,
+    /// Another reward of the same choice is already ticked: the game lets the player take only one.
+    pub blocked: bool,
 }
 
 pub struct CalcResults {
@@ -182,6 +186,9 @@ impl CalcState {
         if level < claimed {
             return Err(format!("{claimed} of {}'s levels come from quests you ticked", meta.name));
         }
+        if is_proficiency(skill) && level > 0 && claimed == 0 {
+            return Err(format!("{} can only be learned from a quest reward: tick it below", meta.name));
+        }
         if level > current {
             if skill == skill_ids::FORTITUDE {
                 if fortitude_min_level(level) > build.level {
@@ -239,18 +246,28 @@ impl CalcState {
             .map(|g| GrantChoice {
                 id: g.id.clone(),
                 giver_names: g.givers.iter().filter_map(|a| ds.actors.get(a.index()).map(|a| a.name.clone())).collect(),
+                place_names: g.places.iter().filter_map(|m| ds.maps.get(m.index()).map(|m| m.name.clone())).collect(),
                 ticked: self.payload.build.quest_skills.contains(&g.id),
+                blocked: self.taken_alternative(g, ds).is_some(),
             })
             .collect()
     }
 
-    /// Ticks or unticks a quest reward. A tick lifts the skill to at least the number of ticked rewards for it (which needs the skill's own level requirement); an untick takes the level back only when no skill point can pay for it.
+    /// A ticked reward the game does not let the player take together with `grant`.
+    fn taken_alternative<'a>(&self, grant: &SkillGrant, ds: &'a Dataset) -> Option<&'a SkillGrant> {
+        ds.skill_grants.iter().find(|o| o.excludes(grant) && self.payload.build.quest_skills.contains(&o.id))
+    }
+
+    /// Ticks or unticks a quest reward. A reward whose choice was already made (another reward of the same menu is ticked) is refused. A tick lifts the skill to at least the number of ticked rewards for it (which needs the skill's own level requirement); an untick takes the level back only when no skill point can pay for it.
     pub fn set_grant(&mut self, grant_id: &str, ticked: bool, ds: &Dataset) -> Result<(), String> {
         let grant: &SkillGrant = ds.skill_grants.iter().find(|g| g.id == grant_id).ok_or_else(|| format!("{grant_id} is not a quest reward in the game data"))?;
         let skill = grant.skill.as_str();
         let was = self.payload.build.quest_skills.contains(grant_id);
         if was == ticked {
             return Ok(());
+        }
+        if ticked && self.taken_alternative(grant, ds).is_some() {
+            return Err("The game lets you take only one of these rewards; untick the other first".to_string());
         }
         let mut next = self.payload.build.clone();
         if ticked {
@@ -271,7 +288,10 @@ impl CalcState {
             }
         } else {
             next.quest_skills.remove(grant_id);
-            if skill_points_spent(&next, &ds.skill_grants) > skill_point_budget(next.level) {
+            if is_proficiency(skill) && !claimed_levels(&next, &ds.skill_grants).contains_key(skill) {
+                // its first level came from this reward, and nothing else can start it
+                next.skill_levels.remove(skill);
+            } else if skill_points_spent(&next, &ds.skill_grants) > skill_point_budget(next.level) {
                 let at = next.skill_levels.get(skill).copied().unwrap_or(0);
                 if at <= 1 {
                     next.skill_levels.remove(skill);
@@ -286,9 +306,95 @@ impl CalcState {
         Ok(())
     }
 
-    /// Puts `item` in `slot` (or empties it). A two-handed weapon clears the shield slot.
+    /// The conditions the equipped items put on the player by themselves, as (condition id, magnitude): stackable ones add up, the others keep the strongest.
+    /// Magnitude below zero is immunity. The engine applies these on top of the active conditions; this is only for showing them.
+    pub fn equipment_conditions(&self, ds: &Dataset) -> Vec<(String, f64)> {
+        let mut out: Vec<(String, f64)> = Vec::new();
+        for slot in SLOTS {
+            let Some(item) = self.payload.build.equipment.get(slot).and_then(|id| ds.items.iter().find(|i| i.id == *id)) else { continue };
+            let Some(equip) = item.effects.equip.as_ref() else { continue };
+            for c in &equip.conditions_source {
+                let Some(cond) = ds.conditions.get(c.condition.index()) else { continue };
+                let m = f64::from(c.magnitude);
+                match out.iter_mut().find(|(id, _)| *id == cond.id) {
+                    // an immunity beats any other instance, as in the engine
+                    Some((_, have)) if *have == -99.0 || m == -99.0 => *have = -99.0,
+                    Some((_, have)) => *have = if cond.stackable { *have + m } else { have.max(m) },
+                    None => out.push((cond.id.clone(), m)),
+                }
+            }
+        }
+        out
+    }
+
+    /// Conditions the build can put on the enemy or on the player when it fights: item hit, hit-received and
+    /// kill effects, and the skills that land a condition (concussion, crit1, crit2).
+    pub fn inflicted_conditions(&self, ds: &Dataset) -> Vec<InflictedCondition> {
+        let mut out = Vec::new();
+        for slot in SLOTS {
+            let Some(item) = self.payload.build.equipment.get(slot).and_then(|id| ds.items.iter().find(|i| i.id == *id)) else { continue };
+            let fx = &item.effects;
+            for (when, effect) in [("when you hit", &fx.hit), ("when you are hit", &fx.hit_received), ("when you kill", &fx.kill)] {
+                let Some(effect) = effect else { continue };
+                for (on_enemy, list) in [(true, &effect.conditions_target), (false, &effect.conditions_source)] {
+                    for c in list {
+                        let Some(cond) = ds.conditions.get(c.condition.index()) else { continue };
+                        out.push(InflictedCondition {
+                            condition_id: cond.id.clone(),
+                            on_enemy,
+                            when: when.to_string(),
+                            source: item.name.clone(),
+                            magnitude: c.magnitude,
+                            duration: c.duration,
+                            chance: c.chance,
+                        });
+                    }
+                }
+            }
+        }
+        let skills = &self.payload.build.skill_levels;
+        for (skill, name, cond, chance, when) in [
+            (skill_ids::CONCUSSION, "Concussion", "concussion", sc::CONCUSSION_CHANCE_PERCENT, "when you hit"),
+            (skill_ids::CRIT1, "Critical hit 1", "crit1", sc::CRIT1_CHANCE_PERCENT, "when you land a critical hit"),
+            (skill_ids::CRIT2, "Critical hit 2", "crit2", sc::CRIT2_CHANCE_PERCENT, "when you land a critical hit"),
+        ] {
+            let level = skills.get(skill).copied().unwrap_or(0);
+            if level == 0 || !ds.conditions.iter().any(|c| c.id == cond) {
+                continue;
+            }
+            let (magnitude, duration) = if skill == skill_ids::CONCUSSION {
+                (sc::CONCUSSION_CONDITION_MAGNITUDE, sc::CONCUSSION_CONDITION_DURATION)
+            } else {
+                (sc::CRIT_CONDITION_MAGNITUDE, sc::CRIT_CONDITION_DURATION)
+            };
+            out.push(InflictedCondition {
+                condition_id: cond.to_string(),
+                on_enemy: true,
+                when: when.to_string(),
+                source: format!("{name} skill"),
+                magnitude: magnitude as i32,
+                duration: duration as u32,
+                chance: (chance * f64::from(level)) as f32,
+            });
+        }
+        out
+    }
+
+    /// Whether `slot` cannot be filled right now: the off hand while a two-handed weapon is in the main hand.
+    pub fn slot_blocked(&self, ds: &Dataset, slot: &str) -> bool {
+        slot == "shield"
+            && self
+                .payload
+                .build
+                .equipment
+                .get("weapon")
+                .and_then(|id| ds.items.iter().find(|i| i.id == *id))
+                .is_some_and(|i| size_of(ds, i) == "large")
+    }
+
+    /// Puts `item` in `slot` (or empties it). A two-handed weapon clears the off hand, and the off hand cannot be filled while one is held.
     pub fn equip(&mut self, slot: &str, item: Option<&str>, ds: &Dataset) {
-        if !SLOTS.contains(&slot) {
+        if !SLOTS.contains(&slot) || (item.is_some() && self.slot_blocked(ds, slot)) {
             return;
         }
         self.notices.clear();
@@ -402,6 +508,22 @@ impl CalcState {
         };
         Some(CalcResults { summary, stats, turns_to_kill })
     }
+}
+
+/// A condition the build can inflict (on the enemy) or take on (itself) during a fight.
+#[derive(Debug, Clone, PartialEq)]
+pub struct InflictedCondition {
+    pub condition_id: String,
+    /// On the enemy; otherwise on the player.
+    pub on_enemy: bool,
+    pub when: String,
+    /// The item or skill that does it.
+    pub source: String,
+    pub magnitude: i32,
+    /// Rounds; 0 when none is set.
+    pub duration: u32,
+    /// Percent chance (0-100).
+    pub chance: f32,
 }
 
 fn size_of<'a>(ds: &'a Dataset, item: &Item) -> &'a str {

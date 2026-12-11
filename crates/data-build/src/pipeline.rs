@@ -59,7 +59,7 @@ pub fn build_dataset(raw: RawGame) -> (Built, Vec<Warning>) {
     warnings.extend(quests::build_graphs(&raw, &mut ds));
     ds.core.search = search::build(&ds.core);
     ds.way = waygraph::build(&raw, &ds, &mut warnings);
-    ds.core.skill_grants = skill_grants::build(&raw, &ds.core);
+    ds.core.skill_grants = skill_grants::build(&raw, &ds.core, &ds.map_details);
     (ds, warnings)
 }
 

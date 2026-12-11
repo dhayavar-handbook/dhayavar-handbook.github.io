@@ -15,22 +15,22 @@ fn real_dataset_grants_and_ids() {
     let count = |skill: &str| ds.skill_grants.iter().filter(|g| g.skill == skill).count();
     for g in &ds.skill_grants {
         let who: Vec<_> = g.givers.iter().map(|a| ds.actors[a.0 as usize].name.as_str()).collect();
-        eprintln!("{:<45} {:<28} {:?}", g.id, g.skill, who);
+        let at: Vec<_> = g.places.iter().map(|m| ds.maps[m.index()].id.as_str()).collect();
+        eprintln!("{:<45} {:<28} {:?} places={:?} choice={:?}", g.id, g.skill, who, at, g.choice);
     }
     let ids: std::collections::HashSet<_> = ds.skill_grants.iter().map(|g| &g.id).collect();
     assert_eq!(ids.len(), ds.skill_grants.len(), "grant ids are unique");
-    assert_eq!(count("weaponProficiencyDagger"), 2);
-    assert_eq!(count("armorProficiencyHeavy"), 2);
+    assert_eq!(count("weaponProficiencyDagger"), 1, "the two routes to one skill are one reward");
+    assert_eq!(count("armorProficiencyHeavy"), 1);
     assert_eq!(count("weaponDmg"), 0);
-
-    // claiming both dagger interactions frees two levels of dagger proficiency; claiming none frees one
+    // one dagger reward frees one level; a second dagger level still costs a skill point (none at level 1)
     let mut b = BuildSpec { level: 1, ..BuildSpec::default() };
     b.skill_levels.insert("weaponProficiencyDagger".into(), 2);
     let mut unclaimed = b.clone();
     assert_eq!(reconcile(&mut unclaimed, &ds.skill_grants).len(), 1, "unclaimed: reset");
     b.quest_skills = ds.skill_grants.iter().filter(|g| g.skill == "weaponProficiencyDagger").map(|g| g.id.clone()).collect();
-    assert_eq!(claimed_levels(&b, &ds.skill_grants)["weaponProficiencyDagger"], 2);
-    assert!(reconcile(&mut b, &ds.skill_grants).is_empty(), "claimed: kept");
+    assert_eq!(claimed_levels(&b, &ds.skill_grants)["weaponProficiencyDagger"], 1);
+    assert_eq!(reconcile(&mut b, &ds.skill_grants).len(), 1, "claimed: the second level is not free");
     let _ = free_levels;
 
     // a build made of real ids survives the Dataset-backed decode, an unknown one is reported

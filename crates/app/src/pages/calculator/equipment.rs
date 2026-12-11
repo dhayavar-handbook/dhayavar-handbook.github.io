@@ -10,7 +10,7 @@ use std::rc::Rc;
 fn slot_label(slot: &str) -> &'static str {
     match slot {
         "weapon" => "Weapon",
-        "shield" => "Shield",
+        "shield" => "Off hand",
         "head" => "Head",
         "body" => "Body",
         "hand" => "Hands",
@@ -39,6 +39,8 @@ pub fn EquipmentCard(state: RwSignal<CalcState>, ds: Rc<Dataset>) -> impl IntoVi
             };
             view! {
                 <button type="button" class="calc-slot" data-slot=slot aria-expanded=move || (open.get() == Some(slot)).to_string()
+                    disabled=move || state.with(|s| ds.with_value(|ds| s.slot_blocked(ds, slot)))
+                    title=move || state.with(|s| ds.with_value(|ds| s.slot_blocked(ds, slot))).then_some("A two-handed weapon fills both hands")
                     on:click=move |_| {
                         query.set(String::new());
                         open.update(|o| *o = if *o == Some(slot) { None } else { Some(slot) });

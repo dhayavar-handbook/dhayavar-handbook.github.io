@@ -1,6 +1,6 @@
 //! Quests, their stages, and the stage graph.
 
-use crate::ids::{ActorIdx, ItemIdx, QuestIdx};
+use crate::ids::{ActorIdx, ItemIdx, MapIdx, QuestIdx};
 use serde::{Deserialize, Serialize};
 
 /// A stage of a quest. Its log text is in the `text` blob
@@ -118,4 +118,24 @@ pub struct SkillGrant {
     /// Actors whose conversation reaches the phrase; empty when only a map
     /// script, sign or key area starts it.
     pub givers: Vec<ActorIdx>,
+    /// Maps whose script area starts a conversation that reaches the phrase
+    /// (the places to look when `givers` is empty).
+    pub places: Vec<MapIdx>,
+    /// Rewards from different phrases that record the same quest progress
+    /// (`<quest>=<value>`) are alternatives of one choice: the game offers
+    /// them in one menu and the player takes one. `None` when the reward has
+    /// no alternative.
+    pub choice: Option<String>,
+}
+
+impl SkillGrant {
+    /// The phrase this reward belongs to (the id without the `:skill` and `#n` suffixes).
+    pub fn phrase(&self) -> &str {
+        self.id.split([':', '#']).next().unwrap_or(&self.id)
+    }
+
+    /// Whether the player cannot take both: same choice, different phrases.
+    pub fn excludes(&self, other: &SkillGrant) -> bool {
+        self.choice.is_some() && self.choice == other.choice && self.phrase() != other.phrase()
+    }
 }

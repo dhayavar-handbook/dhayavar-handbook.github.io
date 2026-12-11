@@ -37,7 +37,7 @@ fn dataset() -> Dataset {
     let mut wall = actor("wall", "Wall", 500, 50, 0);
     wall.damage_resistance = 50; // swallows the unarmed 1 damage
     ds.actors = vec![actor("unzel", "Unzel", 0, 0, 0), actor("rat", "Rat", 20, 50, 0), wall];
-    ds.skill_grants = vec![SkillGrant { id: "g1".into(), skill: "dodge".into(), givers: vec![ActorIdx(0)] }, SkillGrant { id: "g2".into(), skill: "dodge".into(), givers: vec![] }];
+    ds.skill_grants = vec![SkillGrant { id: "g1".into(), skill: "dodge".into(), givers: vec![ActorIdx(0)], places: vec![], choice: None }, SkillGrant { id: "g2".into(), skill: "dodge".into(), givers: vec![], places: vec![], choice: None }];
     ds
 }
 
@@ -148,7 +148,7 @@ fn unknown_grant_id_is_refused_and_changes_nothing() {
 #[test]
 fn fortitude_grant_needs_the_character_level() {
     let mut ds = dataset();
-    ds.skill_grants.push(SkillGrant { id: "gf".into(), skill: "fortitude".into(), givers: vec![] });
+    ds.skill_grants.push(SkillGrant { id: "gf".into(), skill: "fortitude".into(), givers: vec![], places: vec![], choice: None });
     let mut s = state_at(4, &ds);
     assert!(s.set_grant("gf", true, &ds).is_err(), "the first fortitude point needs level 5");
     s.set_level(5, &ds);
@@ -188,8 +188,14 @@ fn equipment_rules() {
     s.equip("shield", Some("buckler"), &ds);
     s.equip("weapon", Some("great"), &ds);
     assert!(s.payload.build.equipment.get("shield").is_none(), "a two-handed weapon clears the shield");
+    assert!(s.slot_blocked(&ds, "shield"), "the off hand is blocked by a two-hander");
+    s.equip("shield", Some("buckler"), &ds);
+    assert!(s.payload.build.equipment.get("shield").is_none(), "nothing can be put in a blocked off hand");
     s.equip("weapon", None, &ds);
     assert!(s.payload.build.equipment.get("weapon").is_none());
+    assert!(!s.slot_blocked(&ds, "shield"));
+    s.equip("shield", Some("buckler"), &ds);
+    assert!(s.payload.build.equipment.get("shield").is_some());
 }
 
 #[test]
@@ -446,4 +452,70 @@ mod hostile_links {
         let _ = s.results(&lib, &ds).expect("results compute");
         assert!(dhayavar_game_logic::build_rules::level_up_points_spent(&s.payload.build) <= 2);
     }
+}
+
+#[test]
+fn only_one_reward_of_a_choice_can_be_taken() {
+    let mut ds = dataset();
+    let grant = |id: &str, skill: &str| SkillGrant { id: id.into(), skill: skill.into(), givers: vec![ActorIdx(0)], places: vec![], choice: Some("quest=62".into()) };
+    ds.skill_grants = vec![grant("menu_a", "dodge"), grant("menu_b", "weaponChance"), grant("menu_b:dodge", "dodge")];
+    let mut s = state_at(30, &ds);
+    s.set_grant("menu_a", true, &ds).unwrap();
+    assert!(s.grants_for("weaponChance", &ds)[0].blocked, "the other menu entries are blocked");
+    assert!(!s.grants_for("dodge", &ds)[0].blocked, "the ticked one is not");
+    assert!(s.set_grant("menu_b", true, &ds).is_err(), "a second pick from the same menu is refused");
+    assert!(!s.payload.build.quest_skills.contains("menu_b"));
+    s.set_grant("menu_a", false, &ds).unwrap();
+    s.set_grant("menu_b", true, &ds).unwrap();
+    s.set_grant("menu_b:dodge", true, &ds).expect("two rewards of one phrase come together");
+}
+
+#[test]
+fn equipment_conditions_list_what_the_gear_puts_on_the_player() {
+    let mut ds = dataset();
+    let cond = |id: &str, stackable: bool| Condition {
+        id: id.into(), name: id.into(), icon: None, description: String::new(), category: String::new(), stackable, positive: true,
+        effect: Effect::default(), round_effect: Effect::default(), full_round_effect: Effect::default(), applied_by: vec![], cured_by: vec![],
+    };
+    ds.conditions = vec![cond("sense", false), cond("might", true)];
+    let apply = |c: u32, magnitude: i32| CondApply { condition: CondIdx(c), magnitude, duration: 0, chance: 100.0 };
+    let with = |mut item: Item, list: Vec<CondApply>| {
+        item.effects.equip.as_mut().unwrap().conditions_source = list;
+        item
+    };
+    ds.items = vec![
+        with(gear("sword_a", "sword", (2, 4)), vec![apply(0, 1)]),
+        with(gear("buckler", "buckler", (0, 0)), vec![apply(1, 1), apply(0, 2)]),
+        with(gear("ring_a", "ring", (0, 0)), vec![apply(1, 1)]),
+    ];
+    let mut s = CalcState::new();
+    assert!(s.equipment_conditions(&ds).is_empty());
+    s.equip("weapon", Some("sword_a"), &ds);
+    assert_eq!(s.equipment_conditions(&ds), vec![("sense".to_string(), 1.0)]);
+    s.equip("shield", Some("buckler"), &ds);
+    s.equip("leftring", Some("ring_a"), &ds);
+    // sense keeps the strongest; might (stackable) adds up across the buckler and the ring
+    assert_eq!(s.equipment_conditions(&ds), vec![("sense".to_string(), 2.0), ("might".to_string(), 2.0)]);
+}
+
+#[test]
+fn an_immunity_from_gear_wins_in_the_equipment_conditions_list() {
+    let mut ds = dataset();
+    let cond = |id: &str| Condition {
+        id: id.into(), name: id.into(), icon: None, description: String::new(), category: String::new(), stackable: false, positive: true,
+        effect: Effect::default(), round_effect: Effect::default(), full_round_effect: Effect::default(), applied_by: vec![], cured_by: vec![],
+    };
+    ds.conditions = vec![cond("regen")];
+    let with = |mut item: Item, magnitude: i32| {
+        item.effects.equip.as_mut().unwrap().conditions_source = vec![CondApply { condition: CondIdx(0), magnitude, duration: 0, chance: 100.0 }];
+        item
+    };
+    ds.items = vec![with(gear("ring_a", "ring", (0, 0)), 1), with(gear("ring_b", "ring", (0, 0)), -99)];
+    let mut s = CalcState::new();
+    s.equip("leftring", Some("ring_a"), &ds);
+    s.equip("rightring", Some("ring_b"), &ds);
+    assert_eq!(s.equipment_conditions(&ds), vec![("regen".to_string(), -99.0)]);
+    s.equip("leftring", Some("ring_b"), &ds);
+    s.equip("rightring", Some("ring_a"), &ds);
+    assert_eq!(s.equipment_conditions(&ds), vec![("regen".to_string(), -99.0)], "either order");
 }

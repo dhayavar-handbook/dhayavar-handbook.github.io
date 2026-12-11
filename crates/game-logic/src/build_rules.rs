@@ -9,8 +9,9 @@
 //! claimed the interaction (`BuildSpec::quest_skills`), and the claim must name
 //! a grant that exists in the game data. The data says what is possible, never
 //! what a build did, so nothing above the points a level pays for is assumed.
-//! The one exception is the game's own rule that a proficiency can only start
-//! from a quest (`firstLevelRequiresQuest`), so its first level is always free.
+//! A weapon or armor proficiency can only start from a quest
+//! (`firstLevelRequiresQuest`): it is at level 0 until its quest reward is
+//! claimed, which gives its first level.
 
 use std::collections::BTreeMap;
 
@@ -23,7 +24,7 @@ const FIRST_SKILL_POINT_LEVEL: u32 = 4;
 const NEW_SKILL_POINT_EVERY_N_LEVELS: u32 = 4;
 
 /// Weapon and armor proficiencies: the game's `firstLevelRequiresQuest` skills.
-/// Their first level can only come from a quest, so it is always free.
+/// Their first level can only come from a quest, so they stay at 0 until a reward is claimed.
 const PROFICIENCIES: [&str; 11] = [
     id::WEAPON_PROF_DAGGER,
     id::WEAPON_PROF_1HSWORD,
@@ -45,6 +46,8 @@ pub enum Reset {
     LevelUpChoices,
     /// More skill points were spent than the level gives; every skill was cleared.
     Skills,
+    /// Proficiencies without a claimed quest reward were removed: their first level can only come from a quest.
+    Proficiencies { removed: Vec<String> },
     /// Fortitude points the level is too low for (and every later one) were removed.
     FortitudePoints { removed: u32 },
     /// Fortitude levels were moved to fit between their neighbours and the level.
@@ -88,12 +91,14 @@ pub fn claimed_levels(build: &BuildSpec, grants: &[SkillGrant]) -> BTreeMap<Stri
     claimed
 }
 
-/// Levels of a skill that cost no point: one per claimed interaction, and at
-/// least one for a proficiency. Never more than the skill's level.
+/// Whether `skill` is a weapon or armor proficiency, which only a quest can start.
+pub fn is_proficiency(skill: &str) -> bool {
+    PROFICIENCIES.contains(&skill)
+}
+
+/// Levels of a skill that cost no point: one per claimed interaction. Never more than the skill's level.
 pub fn free_levels(skill: &str, level: u32, claimed: &BTreeMap<String, u32>) -> u32 {
-    let free = claimed.get(skill).copied().unwrap_or(0);
-    let free = if PROFICIENCIES.contains(&skill) { free.max(1) } else { free };
-    free.min(level)
+    claimed.get(skill).copied().unwrap_or(0).min(level)
 }
 
 /// Skill points the build's skills cost: all their levels but the free ones.
@@ -125,6 +130,15 @@ pub fn reconcile(build: &mut BuildSpec, grants: &[SkillGrant]) -> Vec<Reset> {
     for (skill, &n) in &claimed {
         let at = build.skill_levels.entry(skill.clone()).or_insert(0);
         *at = (*at).max(n);
+    }
+
+    // A proficiency only starts from a quest: without a claimed reward it cannot be held.
+    let unlearned: Vec<String> = build.skill_levels.keys().filter(|k| is_proficiency(k) && !claimed.contains_key(k.as_str())).cloned().collect();
+    if !unlearned.is_empty() {
+        for k in &unlearned {
+            build.skill_levels.remove(k);
+        }
+        resets.push(Reset::Proficiencies { removed: unlearned });
     }
 
     // Too many skill points: start over, keeping only the claimed levels.

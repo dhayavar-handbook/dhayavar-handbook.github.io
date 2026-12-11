@@ -56,7 +56,7 @@ fn build(level: u32, skills: &[(&str, u32)]) -> BuildSpec {
 
 /// The game data's grants: (id, skill) pairs.
 fn grants(g: &[(&str, &str)]) -> Vec<SkillGrant> {
-    g.iter().map(|(id, skill)| SkillGrant { id: id.to_string(), skill: skill.to_string(), givers: vec![] }).collect()
+    g.iter().map(|(id, skill)| SkillGrant { id: id.to_string(), skill: skill.to_string(), givers: vec![], places: vec![], choice: None }).collect()
 }
 
 /// A build that claims these grant ids.
@@ -71,6 +71,10 @@ fn matches_the_old_reconcile_steps_when_no_quest_grants_skills() {
     let (mut reset_choices, mut reset_skills, mut cut_fortitude) = (0, 0, 0);
     for (n, case) in v.cases.iter().enumerate() {
         let i = &case.input;
+        // the old site gave every proficiency a free first level; now only a claimed quest reward does
+        if i.skill_levels.keys().any(|k| is_proficiency(k)) {
+            continue;
+        }
         let mut b = BuildSpec {
             level: i.level,
             level_up_choices: choices(&i.level_up_choices),
@@ -91,7 +95,7 @@ fn matches_the_old_reconcile_steps_when_no_quest_grants_skills() {
         assert_eq!(b.fortitude_levels, case.expected.fortitude_levels, "case {n} fortitude");
     }
     // the vectors exercise every kind of reset
-    assert!(reset_choices > 20 && reset_skills > 20 && cut_fortitude > 5, "{reset_choices} {reset_skills} {cut_fortitude}");
+    assert!(reset_choices > 10 && reset_skills > 20 && cut_fortitude > 5, "{reset_choices} {reset_skills} {cut_fortitude}");
 }
 
 #[test]
@@ -160,17 +164,23 @@ fn a_skill_reset_keeps_the_claimed_levels() {
 }
 
 #[test]
-fn a_proficiency_always_has_its_first_level_free_and_claims_add_more() {
+fn a_proficiency_exists_only_with_its_quest_reward_which_gives_the_first_level() {
     let dagger = "weaponProficiencyDagger";
-    let g = grants(&[("falothen1_7_d2", dagger), ("falothen1_2nd_d3", dagger)]);
-    // level 1 pays nothing: one level with no claim, two with both claimed, three costs a point
-    let mut b = build(1, &[(dagger, 1)]);
+    let g = grants(&[("falothen1_7_d2", dagger)]);
+    // no reward claimed: the proficiency cannot be held
+    let mut b = build(1, &[(dagger, 1), ("dodge", 0)]);
+    assert_eq!(reconcile(&mut b, &g), vec![Reset::Proficiencies { removed: vec![dagger.to_string()] }]);
+    assert!(!b.skill_levels.contains_key(dagger));
+    // claimed: level 1 is free, a second level costs a point (none at level 1)
+    let mut b = claiming(build(1, &[(dagger, 1)]), &["falothen1_7_d2"]);
     assert!(reconcile(&mut b, &g).is_empty());
-    let mut b = build(1, &[(dagger, 2)]);
+    let mut b = claiming(build(1, &[(dagger, 2)]), &["falothen1_7_d2"]);
     assert_eq!(reconcile(&mut b, &g), vec![Reset::Skills]);
-    let mut b = claiming(build(1, &[(dagger, 2)]), &["falothen1_7_d2", "falothen1_2nd_d3"]);
+    // claiming alone lifts the skill to level 1
+    let mut b = claiming(build(1, &[]), &["falothen1_7_d2"]);
     assert!(reconcile(&mut b, &g).is_empty());
-    assert_eq!(skill_points_spent(&claiming(build(1, &[(dagger, 3)]), &["falothen1_7_d2", "falothen1_2nd_d3"]), &g), 1);
+    assert_eq!(b.skill_levels[dagger], 1);
+    assert_eq!(skill_points_spent(&claiming(build(4, &[(dagger, 2)]), &["falothen1_7_d2"]), &g), 1);
 }
 
 #[test]

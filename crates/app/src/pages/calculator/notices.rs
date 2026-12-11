@@ -12,6 +12,7 @@ pub fn notice_text(n: &Notice) -> String {
         Notice::Reset(Reset::FortitudePoints { removed }) => {
             format!("{removed} fortitude point{} removed: the level is too low for {}.", if *removed == 1 { " was" } else { "s were" }, if *removed == 1 { "it" } else { "them" })
         }
+        Notice::Reset(Reset::Proficiencies { removed }) => format!("These proficiencies were removed: only a quest reward can start one, and none is ticked: {}.", removed.join(", ")),
         Notice::Reset(Reset::FortitudeLevels) => "Some fortitude points were moved to levels they allow.".to_string(),
         Notice::Dropped(d) => {
             let what = match d.kind {

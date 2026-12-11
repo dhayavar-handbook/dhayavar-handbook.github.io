@@ -486,8 +486,23 @@ pub fn merge_condition_instances(entries: &[ConditionEntry], conditions_by_id: &
             }
         }
     }
-    order.into_iter().map(|id| { let v = merged[&id]; (id, v) }).collect()
+    // An immunity (magnitude -99, from gear) beats every other instance of its condition, whatever
+    // the order or the stacking: the game removes the condition and refuses it afterwards
+    // (ActorStatsController.applyActorCondition). A plain sum or maximum would let a non-stackable
+    // condition through (max(-99, 1) = 1).
+    let immune: std::collections::HashSet<&str> =
+        entries.iter().filter(|e| e.magnitude == Some(IMMUNITY_MAGNITUDE)).map(|e| e.condition.as_str()).collect();
+    order
+        .into_iter()
+        .map(|id| {
+            let v = if immune.contains(id.as_str()) { Some(IMMUNITY_MAGNITUDE) } else { merged[&id] };
+            (id, v)
+        })
+        .collect()
 }
+
+/// `ActorCondition.MAGNITUDE_REMOVE_ALL`: on gear, immunity to the condition.
+pub const IMMUNITY_MAGNITUDE: f64 = -99.0;
 
 // statEngine.js:515-524 (applyActiveConditions). A missing magnitude
 // (`None`) does NOT fail the `magnitude <= 0` skip check (JS: `undefined <=
@@ -716,6 +731,25 @@ mod tests {
         let as_map: HashMap<String, Option<f64>> = merged.into_iter().collect();
         assert_eq!(as_map["poisoned"], Some(5.0));
         assert_eq!(as_map["blessed"], Some(5.0));
+    }
+
+    #[test]
+    fn an_immunity_beats_a_non_stackable_and_a_stackable_instance_in_either_order() {
+        let mut conditions_by_id = HashMap::new();
+        for (id, stacking) in [("regen", false), ("burning", true)] {
+            let (id, c) = condition(id, stacking, None);
+            conditions_by_id.insert(id, c);
+        }
+        let entry = |c: &str, m: f64| ConditionEntry { condition: c.to_string(), magnitude: Some(m), ..Default::default() };
+        for (condition, order) in [("regen", [-99.0, 1.0]), ("regen", [1.0, -99.0]), ("burning", [-99.0, 5.0]), ("burning", [5.0, -99.0])] {
+            let entries = vec![entry(condition, order[0]), entry(condition, order[1])];
+            let merged = merge_condition_instances(&entries, &conditions_by_id);
+            assert_eq!(merged, vec![(condition.to_string(), Some(-99.0))], "{condition} {order:?}");
+        }
+        // an unrelated condition is untouched
+        let entries = vec![entry("regen", -99.0), entry("burning", 2.0)];
+        let merged: HashMap<_, _> = merge_condition_instances(&entries, &conditions_by_id).into_iter().collect();
+        assert_eq!(merged["burning"], Some(2.0));
     }
 
     // Regression test: a missing magnitude on an equipment-granted condition
